@@ -1,0 +1,28 @@
+# Updates the live database and function. Cloudflare builds the website itself. Setup: docs/deploy.md
+name: Deploy backend
+on:
+  push:
+    branches: [main]
+    paths:
+      [supabase/**, apps/server/**, packages/core/**, package-lock.json, .github/workflows/deploy-backend.yml]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: deploy-backend }
+jobs:
+  deploy:
+    if: vars.SUPABASE_PROJECT_REF != ''
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -w @perstiva/server
+      - run: npx supabase link --project-ref "$REF"
+        env: { REF: '${{ vars.SUPABASE_PROJECT_REF }}' }
+      - run: npx supabase db push
+      - run: npx supabase functions deploy api

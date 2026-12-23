@@ -1,0 +1,55 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local Supabase only. The live project's settings are listed in docs/deploy.md; don't push this file,
+  // because the rate limits below are loosened for tests.
+  "project_id": "perstiva",
+
+  "api": { "enabled": true, "port": 54321, "schemas": ["public"], "max_rows": 1000 },
+  "db": { "port": 54322, "shadow_port": 54320, "major_version": 17, "seed": { "enabled": false } },
+  "studio": { "enabled": true, "port": 54323, "api_url": "http://127.0.0.1" },
+  // Emails aren't really sent locally. Read them at http://127.0.0.1:54324.
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "analytics": { "enabled": false },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:5173",
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "minimum_password_length": 10, // keep in step with passwordSchema in packages/core
+    "rate_limit": {
+      "email_sent": 1000,
+      "token_refresh": 1000,
+      "sign_in_sign_ups": 1000,
+      "token_verifications": 1000,
+    },
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "require_current_password": true,
+      "max_frequency": "1s",
+      "otp_length": 6,
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "{{ .Token }} is your Perstiva code",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "{{ .Token }} is your Perstiva password reset code",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
+    },
+  },
+
+  "edge_runtime": { "enabled": true, "policy": "per_worker", "deno_version": 2 },
+  "functions": {
+    // Built from apps/server. It checks tokens itself, so the gateway doesn't need to.
+    "api": { "verify_jwt": false, "entrypoint": "./functions/api/index.js" },
+  },
+}

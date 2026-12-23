@@ -1,0 +1,207 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  --bg: #f5f7f6;
+  --surface: #ffffff;
+  --raised: #edf0ef;
+  --line: #dde3e1;
+  --ink: #131918;
+  --ink-2: #4c5856;
+  --ink-3: #5c6865;
+  --accent: #008069;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcf1eb;
+  --accent-text: #006b57;
+  --brass: #855900;
+  --brass-soft: #f7ecd2;
+  --danger: #b2332b;
+  --danger-soft: #fae5e2;
+  --chart: #008069;
+  --shadow: 0 12px 32px -8px rgb(19 25 24 / 0.2);
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --bg: #0e1213;
+  --surface: #151a1b;
+  --raised: #1f2627;
+  --line: #2a3233;
+  --ink: #e9eeec;
+  --ink-2: #a6b2b0;
+  --ink-3: #86938f;
+  --accent: #4cc9aa;
+  --accent-ink: #06231c;
+  --accent-soft: #14312a;
+  --accent-text: #6fd8bd;
+  --brass: #e0b252;
+  --brass-soft: #30270f;
+  --danger: #f28b80;
+  --danger-soft: #3a1d1a;
+  --chart: #35a88c;
+  --shadow: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-brass: var(--brass);
+  --color-brass-soft: var(--brass-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-chart: var(--chart);
+  --color-black: #000;
+  --color-transparent: transparent;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --shadow-pop: var(--shadow);
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  --animate-fade: fade 0.15s ease-out both;
+  --animate-tick: tick 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-record: record 1.1s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tick {
+  from {
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+@keyframes record {
+  0%,
+  35% {
+    background-color: var(--brass-soft);
+    box-shadow: inset 0 0 0 2px var(--brass);
+  }
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role='button'],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  } /* below 16px iOS zooms the page on focus */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+@utility field {
+  @apply h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink transition-colors placeholder:text-ink-3;
+  /* One shape drawn inside the box. A border plus an outer shadow came apart at 125% scaling. */
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  &:focus {
+    outline-color: var(--accent);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}
+/* The main action rests on a tinted plate, lifts slightly under the pointer and sinks onto it when pressed. */
+@utility on-plate {
+  --depth: 4px;
+  position: relative;
+  box-shadow: 0 var(--depth) 0 color-mix(in oklab, var(--accent) 38%, var(--surface));
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out,
+    filter 0.15s;
+  &:disabled {
+    box-shadow: none;
+  }
+  &:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 calc(var(--depth) + 1px) 0 color-mix(in oklab, var(--accent) 38%, var(--surface));
+  }
+  &:not(:disabled):active {
+    transform: translateY(var(--depth));
+    box-shadow: 0 0 0 transparent;
+    /* Keeps the top edge clickable while the button is down. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(var(--depth) * -1 - 2px) 0 0;
+    }
+  }
+}
+/* A weight plate drawn faintly enough for text to cross. Centred behind the next workout's figures unless `--at` says otherwise. */
+@utility plate-rings {
+  --ring: color-mix(in oklab, var(--accent) 7%, transparent);
+  background-image: radial-gradient(
+    circle at var(--at, calc(100% - 4.6rem) 4.6rem),
+    var(--ring) 0 3.2rem,
+    transparent calc(3.2rem + 1px) 3.8rem,
+    var(--ring) calc(3.8rem + 1px) 6.4rem,
+    transparent calc(6.4rem + 1px) 7rem,
+    var(--ring) calc(7rem + 1px) 7.4rem,
+    transparent calc(7.4rem + 1px)
+  );
+}
+/* A wash of the current rank's colour, strongest behind the emblem. Set `--tier` to the colour. */
+@utility rank-tint {
+  background-image: radial-gradient(
+    120% 130% at 0% 0%,
+    color-mix(in oklab, var(--tier) 26%, transparent),
+    color-mix(in oklab, var(--tier) 7%, transparent) 65%
+  );
+}

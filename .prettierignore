@@ -1,0 +1,12 @@
+package-lock.json
+dist/
+dist-e2e/
+test-results/
+playwright-report/
+.wrangler/
+# Built or temporary
+supabase/functions/
+supabase/.temp/
+supabase/.branches/
+# Pasted into Supabase's dashboard, where the layout matters
+supabase/templates/

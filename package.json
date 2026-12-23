@@ -1,0 +1,41 @@
+{
+  "name": "perstiva",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run build -w @perstiva/server && concurrently -k -n web,api -c cyan,yellow \"npm run dev -w @perstiva/web\" \"npm run dev -w @perstiva/server\"",
+    "db": "npm run build -w @perstiva/server && supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "build": "npm run build -w @perstiva/web && npm run build -w @perstiva/server",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint",
+    "typecheck": "concurrently -g \"npm:typecheck:*\"",
+    "typecheck:core": "tsc -p packages/core --noEmit",
+    "typecheck:server": "tsc -p apps/server --noEmit",
+    "typecheck:web": "tsc -p apps/web --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.8.0",
+    "typescript": "^7.1.2",
+    "vitest": "^3.2.7"
+  }
+}

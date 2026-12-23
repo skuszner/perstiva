@@ -1,0 +1,19 @@
+node_modules/
+dist/
+dev-dist/
+.data/
+.env
+.env.local
+.env.*.local
+# Database dumps hold personal data
+backup*.sql
+*.dump
+test-results/
+playwright-report/
+*.log
+dist-e2e/
+.wrangler/
+# Built from apps/server
+supabase/functions/
+supabase/.temp/
+supabase/.branches/

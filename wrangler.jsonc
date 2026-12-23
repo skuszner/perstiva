@@ -1,0 +1,7 @@
+{
+  // The website on Cloudflare: just the built files, with every unknown path answered by the app.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "perstiva",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./apps/web/dist", "not_found_handling": "single-page-application" },
+}

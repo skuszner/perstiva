@@ -1,0 +1,332 @@
+import { expect, test } from '@playwright/test';
+import { addDays, localDay, newId } from '../packages/core/src';
+import { addTemplate, finishWorkout, importSample, logSet } from './helpers';
+import { sampleBackup } from './seed';
+
+test('logs a workout as a guest, surviving refreshes and pauses', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await expect(page.getByRole('timer')).toContainText('Rest after Bench Press');
+  // Typed but not ticked: must survive too.
+  await page.getByRole('region', { name: 'Bench Press' }).getByLabel('Set 2 weight in kg').fill('82,5');
+  await page.getByRole('button', { name: 'Pause workout' }).click();
+  await expect(page.getByText('Paused.')).toBeVisible();
+  await page.reload();
+  const bench = page.getByRole('region', { name: 'Bench Press' });
+  await expect(bench.getByRole('checkbox', { name: 'Set 1 done' })).toBeChecked();
+  await expect(bench.getByLabel('Set 2 weight in kg')).toHaveValue('82.5');
+  await expect(page.getByText('Paused.')).toBeVisible();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByText('14 sets aren’t ticked off')).toBeVisible();
+  await page.getByRole('button', { name: 'Save workout' }).dblclick();
+  await expect(page.getByText('First mark')).toBeVisible();
+  await expect(page.getByText('640 kg').first()).toBeVisible();
+  await page.goto('history');
+  await expect(page.getByRole('heading', { name: 'Push Day' })).toHaveCount(1);
+});
+
+test('suggests last time’s numbers, logs them in one tap, and spots a record', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  const start = page.getByRole('button', { name: 'Start Push Day' });
+  await start.click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await page.goto('');
+  await start.click();
+  const bench = page.getByRole('region', { name: 'Bench Press' });
+  await expect(bench.getByText('80 × 8')).toBeVisible();
+  await bench.getByRole('checkbox', { name: 'Set 1 done' }).click();
+  await expect(bench.getByLabel('Set 1 weight in kg')).toHaveValue('80');
+  await expect(bench.getByLabel('Set 1 reps')).toHaveValue('8');
+  await expect(bench.getByText('Record')).toBeHidden();
+  await logSet(page, 'Bench Press', 2, '85', '5');
+  await expect(bench.getByText('Record')).toBeVisible();
+  await finishWorkout(page);
+  await expect(page.getByText(/records? in this workout/)).toBeVisible();
+});
+
+test('won’t tick a set it knows nothing about, or save an empty workout', async ({ page }) => {
+  await addTemplate(page, 'Leg Day');
+  await page.getByRole('button', { name: 'Start Leg Day' }).click();
+  const squat = page.getByRole('region', { name: 'Back Squat' });
+  await squat.getByRole('checkbox', { name: 'Set 1 done' }).click();
+  await expect(squat.getByRole('checkbox', { name: 'Set 1 done' })).not.toBeChecked();
+  await expect(squat.getByLabel('Set 1 weight in kg')).toBeFocused();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByText('Nothing logged yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Discard workout' }).click();
+  await expect(page.getByRole('button', { name: 'Start Leg Day' })).toBeVisible();
+});
+
+test('keeps history intact when the routine and exercise behind it change', async ({ page }) => {
+  await page.goto('routines/new');
+  await page.getByLabel('Name').fill('Odd lifts');
+  await page.getByRole('button', { name: 'Choose exercises' }).click();
+  await page.getByLabel('Search exercises').fill('Zercher');
+  await page.getByRole('button', { name: 'Create “Zercher”' }).click();
+  await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Zercher Squat');
+  await page.getByLabel('Main muscle').selectOption('quadriceps');
+  await page.getByRole('button', { name: 'Create exercise' }).click();
+  await page.getByRole('button', { name: 'Add 1 exercise' }).click();
+  await page.getByRole('button', { name: 'Save routine' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).first().click();
+  await logSet(page, 'Zercher Squat', 1, '60', '5');
+  await finishWorkout(page);
+  const url = page.url();
+
+  await page.goto('routines');
+  await page.getByRole('button', { name: 'Options for Odd lifts' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.goto('exercises');
+  await page.getByLabel('Search exercises').fill('zercher');
+  await page.getByRole('link', { name: /Zercher Squat/ }).click();
+  await page.getByRole('button', { name: 'Exercise options' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(page.getByText(/Zercher Squat deleted/)).toBeVisible();
+
+  await page.goto(url);
+  await expect(page.getByRole('heading', { name: 'Odd lifts' })).toBeVisible();
+  await expect(page.getByText('Zercher Squat').first()).toBeVisible();
+  await expect(page.getByText('60 × 5')).toBeVisible();
+});
+
+test('edits, reorders and manages a workout in progress', async ({ page }) => {
+  await addTemplate(page, 'Pull Day');
+  await page.getByRole('button', { name: 'Start Pull Day' }).click();
+  const names = page.locator('main section h2');
+  await expect(names.first()).toHaveText('Barbell Row');
+  await page.getByRole('button', { name: 'Options for Barbell Row' }).click();
+  await page.getByRole('menuitem', { name: 'Move down' }).click();
+  await expect(names.first()).toHaveText('Lat Pulldown');
+  await page.getByRole('button', { name: 'Options for Face Pull' }).click();
+  await page.getByRole('menuitem', { name: 'Remove exercise' }).click();
+  await expect(names).toHaveCount(4);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(names).toHaveCount(5);
+  // A warm-up on its own doesn't make a workout.
+  const row = page.getByRole('region', { name: 'Barbell Row' });
+  await row.getByRole('button', { name: /^Set 1:/ }).click();
+  await page.getByRole('menuitem', { name: 'Warm-up' }).click();
+  await row.getByLabel('Warm-up weight in kg').fill('40');
+  await row.getByLabel('Warm-up reps').fill('10');
+  await row.getByRole('checkbox', { name: 'Warm-up done' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByText('Nothing logged yet')).toBeVisible();
+});
+
+test('converts units without changing what was lifted', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.goto('settings');
+  await page.getByRole('button', { name: 'Pounds' }).click();
+  await expect(page.getByRole('button', { name: 'Pounds' })).toHaveAttribute('aria-pressed', 'true'); // shown once it's saved
+  await page.goto('');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  const bench = page.getByRole('region', { name: 'Bench Press' });
+  await bench.getByLabel('Set 1 weight in lb').fill('135');
+  await bench.getByLabel('Set 1 reps').fill('5');
+  await bench.getByRole('checkbox', { name: 'Set 1 done' }).click();
+  await finishWorkout(page);
+  await expect(page.getByText('135 × 5')).toBeVisible();
+  await expect(page.getByText('675 lb').first()).toBeVisible();
+});
+
+test('shows which muscles an exercise works', async ({ page }) => {
+  await page.goto('exercises');
+  await page.getByLabel('Search exercises').fill('romanian');
+  await page.getByRole('link', { name: /^Romanian Deadlift/ }).click();
+  await expect(
+    page.getByRole('img', { name: 'Mainly works hamstrings, and also glutes, back' }),
+  ).toBeVisible();
+  // A custom exercise previews its muscles while being described.
+  await page.goto('exercises');
+  await page.getByRole('button', { name: 'New exercise' }).click();
+  await page.getByLabel('Main muscle').selectOption('calves');
+  await page.getByRole('dialog').getByRole('button', { name: 'Core' }).click();
+  await expect(page.getByRole('img', { name: 'Mainly works calves, and also core' })).toBeVisible();
+});
+
+test('shows the muscles for each exercise during a workout', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await page.getByRole('button', { name: 'Muscles worked by Bench Press' }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('img', { name: /^Mainly works chest, and also / }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+});
+
+test('shows the muscles trained on each day of the month', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await logSet(page, 'Lateral Raise', 1, '10', '12');
+  await finishWorkout(page);
+  await page.goto('');
+  await expect(page.getByRole('button', { name: /: chest, shoulders$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    page.getByRole('img', { name: 'Trained chest, shoulders, with help from triceps' }),
+  ).toBeVisible();
+});
+
+test('tells apart two workouts with the same name on one day', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  for (const sets of [1, 2]) {
+    await page.goto('');
+    await page.getByRole('button', { name: 'Start Push Day' }).click();
+    for (let n = 1; n <= sets; n++) await logSet(page, 'Bench Press', n, '80', '8');
+    await finishWorkout(page);
+  }
+  await page.goto('');
+  const week = page.locator('section', { has: page.getByRole('button', { name: 'Previous month' }) });
+  await expect(week.getByRole('listitem').filter({ hasText: /^Push Day.* · 1 set$/ })).toBeVisible();
+  await expect(week.getByRole('listitem').filter({ hasText: /^Push Day.* · 2 sets$/ })).toBeVisible();
+});
+
+test('follows a repeating cycle instead of the week', async ({ page }) => {
+  for (const name of ['Push Day', 'Pull Day', 'Leg Day']) {
+    await page.goto('routines/new');
+    await page.getByLabel('Name').fill(name);
+    await page.getByRole('button', { name: 'Choose exercises' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Bench Press/ })
+      .first()
+      .click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Add/ }).click();
+    await page.getByRole('button', { name: 'Save routine' }).click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  }
+  await expect(page.getByRole('img', { name: /^Trains chest, with help from / })).toHaveCount(3);
+  await page.getByRole('button', { name: 'Set up a cycle' }).click();
+  await expect(page.getByText('at least 5 training days in any week')).toBeVisible();
+  await page.getByRole('button', { name: 'Save cycle' }).click();
+  await expect(page.getByRole('list', { name: 'Your cycle' }).getByRole('listitem')).toHaveText([
+    'Push Day',
+    'Pull Day',
+    'Leg Day',
+    'Rest',
+  ]);
+
+  await page.goto('');
+  await expect(page.getByText('Next in your cycle')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await expect(page.getByRole('progressbar', { name: 'Progress to Bronze II' })).toBeVisible(); // the bar beside the rank measures the rank
+  await page.goto('');
+  await expect(page.getByRole('progressbar', { name: 'Progress to Bronze II' })).toBeVisible();
+  await expect(page.getByText('Done for today. Next is tomorrow')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pull Day' })).toBeVisible();
+  await expect(page.getByText('1 of 5 days this week')).toBeVisible();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByText(/: Leg Day planned$/).first()).toBeAttached();
+  await expect(page.getByText(/: rest day$/).first()).toBeAttached();
+});
+
+test('clears a guest’s data but keeps preferences', async ({ page }) => {
+  await importSample(page, 4);
+  await page.getByRole('button', { name: 'Pounds' }).click();
+  await page.getByRole('button', { name: 'Clear data' }).click();
+  await page.getByRole('button', { name: 'Keep my data' }).click();
+  await page.goto('history');
+  await expect(page.getByText('Push Day').first()).toBeVisible();
+  await page.goto('settings');
+  await page.getByRole('button', { name: 'Clear data' }).click();
+  await page.getByRole('button', { name: 'Clear everything' }).click();
+  await expect(page.getByText('Your data was cleared')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pounds' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('');
+  await expect(page.getByText('Start with a routine')).toBeVisible();
+  await importSample(page, 4); // nothing left behind to clash with a backup
+});
+
+test('shows the old and new rank when a workout earns a rank up', async ({ page }) => {
+  const data = sampleBackup(4);
+  const base = data.workouts[0]!;
+  // Two full sessions and a single set come to just under the 400 XP that Bronze II needs.
+  const workouts = [3, 2, 1].map((ago) => {
+    const localDate = addDays(localDay(), -ago);
+    const startedAt = `${localDate}T10:00:00.000Z`;
+    const single = [{ ...base.exercises[0]!, sets: base.exercises[0]!.sets.slice(-1) }];
+    return {
+      ...base,
+      id: newId(),
+      localDate,
+      startedAt,
+      completedAt: `${localDate}T11:00:00.000Z`,
+      updatedAt: startedAt,
+      exercises: ago === 1 ? single : base.exercises,
+    };
+  });
+  await page.goto('settings');
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'b.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...data, workouts, settings: null })),
+  });
+  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await page.goto('');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await expect(page.getByRole('heading', { name: 'Rank up' })).toBeVisible();
+  await expect(page.getByText('You went from Bronze III to Bronze II')).toBeAttached();
+  await expect(page.getByRole('progressbar', { name: 'Progress to Bronze I' })).toBeVisible();
+});
+
+test('shows all of last time’s numbers on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await addTemplate(page, 'Push Day');
+  for (const again of [false, true]) {
+    await page.goto('');
+    await page.getByRole('button', { name: 'Start Push Day' }).click();
+    if (again) break;
+    await logSet(page, 'Bench Press', 1, '132.25', '12');
+    await finishWorkout(page);
+  }
+  const previous = page
+    .getByRole('region', { name: 'Bench Press' })
+    .getByText(/132\.25 ×\s12/)
+    .first();
+  await expect(previous).toBeVisible();
+  const fits = await previous.evaluate((el) => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const [t, input] = [text.getBoundingClientRect(), el.nextElementSibling!.getBoundingClientRect()];
+    return { oneLine: text.getClientRects().length === 1, clear: t.right <= input.left };
+  });
+  expect(fits).toEqual({ oneLine: true, clear: true });
+});
+
+test('warns before a rank slips, and stops once the week is saved', async ({ page }) => {
+  const data = sampleBackup(4);
+  const localDate = addDays(localDay(), -14); // so all of last week was missed
+  const startedAt = `${localDate}T10:00:00.000Z`;
+  const workout = { ...data.workouts[0]!, localDate, startedAt, completedAt: `${localDate}T11:00:00.000Z` };
+  const backup = { ...data, workouts: [workout], settings: null };
+  await page.goto('settings');
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'b.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await page.goto('progression');
+  await expect(page.getByText('Train once by Sunday to keep it steady.')).toBeVisible();
+  await page.goto('');
+  await expect(page.getByText('Your rank could slip this week.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await page.goto('');
+  await expect(page.getByRole('heading', { name: 'Recent workouts' })).toBeVisible();
+  await expect(page.getByText('Your rank could slip this week.')).toBeHidden();
+});
