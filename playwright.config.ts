@@ -9,7 +9,7 @@ export default defineConfig({
   timeout: 45_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 10,
-  reporter: 'list',
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: { baseURL: WEB, channel: process.env.CI ? undefined : 'chrome', trace: 'retain-on-failure' },
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },

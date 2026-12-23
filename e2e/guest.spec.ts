@@ -3,6 +3,12 @@ import { addDays, localDay, newId } from '../packages/core/src';
 import { addTemplate, finishWorkout, importSample, logSet } from './helpers';
 import { sampleBackup } from './seed';
 
+/** The sample data with no weekdays set, so the home page offers Push Day whatever day the test runs. */
+function unscheduledBackup() {
+  const data = sampleBackup(4);
+  return { ...data, routines: data.routines.map((r) => ({ ...r, days: [] })) };
+}
+
 test('logs a workout as a guest, surviving refreshes and pauses', async ({ page }) => {
   await addTemplate(page, 'Push Day');
   await page.getByRole('button', { name: 'Start Push Day' }).click();
@@ -249,7 +255,7 @@ test('clears a guest’s data but keeps preferences', async ({ page }) => {
 });
 
 test('shows the old and new rank when a workout earns a rank up', async ({ page }) => {
-  const data = sampleBackup(4);
+  const data = unscheduledBackup();
   const base = data.workouts[0]!;
   // Two full sessions and a single set come to just under the 400 XP that Bronze II needs.
   const workouts = [3, 2, 1].map((ago) => {
@@ -307,7 +313,7 @@ test('shows all of last time’s numbers on a small phone', async ({ page }) => 
 });
 
 test('warns before a rank slips, and stops once the week is saved', async ({ page }) => {
-  const data = sampleBackup(4);
+  const data = unscheduledBackup();
   const localDate = addDays(localDay(), -14); // so all of last week was missed
   const startedAt = `${localDate}T10:00:00.000Z`;
   const workout = { ...data.workouts[0]!, localDate, startedAt, completedAt: `${localDate}T11:00:00.000Z` };
