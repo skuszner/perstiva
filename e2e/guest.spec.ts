@@ -79,6 +79,7 @@ test('keeps history intact when the routine and exercise behind it change', asyn
   await page.getByRole('button', { name: 'Create exercise' }).click();
   await page.getByRole('button', { name: 'Add 1 exercise' }).click();
   await page.getByRole('button', { name: 'Save routine' }).click();
+  await expect(page.getByRole('heading', { name: 'Odd lifts' })).toBeVisible(); // or the bottom bar's Start gets clicked instead
   await page.getByRole('button', { name: 'Start', exact: true }).first().click();
   await logSet(page, 'Zercher Squat', 1, '60', '5');
   await finishWorkout(page);
