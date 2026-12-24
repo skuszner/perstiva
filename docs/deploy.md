@@ -23,9 +23,11 @@ The website is static files on Cloudflare. Accounts, the database and sync run o
    npx supabase login
    npx supabase link --project-ref <ref>
    npm run build -w @perstiva/server
-   npx supabase db push
+   npx supabase db push --remote
    npx supabase functions deploy api
    ```
+
+Without `--remote`, database commands act on your local copy.
 
 Don't use `supabase config push`: `config.jsonc` loosens the rate limits for local tests.
 
@@ -44,7 +46,7 @@ To have GitHub do step 5 on every push to `main`, add the repository variable `S
 Check what your Supabase plan includes: the free one has had no automatic backups. To take one by hand:
 
 ```sh
-npx supabase db dump --data-only -f backup.sql
+npx supabase db dump --remote --data-only -f backup.sql
 ```
 
 Backups contain people's emails and training. Never commit them, and never upload them as artifacts of a public repository, where anyone can download them.

@@ -24,5 +24,5 @@ jobs:
       - run: npm run build -w @perstiva/server
       - run: npx supabase link --project-ref "$REF"
         env: { REF: '${{ vars.SUPABASE_PROJECT_REF }}' }
-      - run: npx supabase db push
-      - run: npx supabase functions deploy api
+      - run: npx supabase db push --remote --yes
+      - run: npx supabase functions deploy api --yes
