@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   ArrowDown,
@@ -82,6 +82,19 @@ function useWakeLock(on: boolean) {
   }, [on]);
 }
 
+/** Where you'd scrolled to, so looking something up on another page doesn't lose your place. */
+let place = { workout: '', y: 0 };
+function useKeepPlace(workout: string) {
+  useLayoutEffect(() => {
+    if (place.workout === workout) window.scrollTo(0, place.y);
+    const note = () => {
+      place = { workout, y: window.scrollY };
+    };
+    window.addEventListener('scroll', note, { passive: true });
+    return () => window.removeEventListener('scroll', note);
+  }, [workout]);
+}
+
 export function ActiveWorkoutPage() {
   const w = useActiveWorkout();
   if (w === undefined) return null;
@@ -114,6 +127,7 @@ function Logger({ workout: w }: { workout: Workout }) {
   const [notes, setNotes] = useState(w.notes !== '');
   const [restFor, setRestFor] = useState<string | null>(null);
   useWakeLock(!w.pausedAt);
+  useKeepPlace(w.id);
 
   const change = (fn: (w: Workout) => Workout) =>
     void update(db, 'workout', w.id, fn).catch(() =>
@@ -331,7 +345,7 @@ function Logger({ workout: w }: { workout: Workout }) {
         </Button>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:left-60">
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+92px)] md:left-60 md:pb-3">
         <RestBar />
       </div>
 

@@ -337,3 +337,18 @@ test('warns before a rank slips, and stops once the week is saved', async ({ pag
   await expect(page.getByRole('heading', { name: 'Recent workouts' })).toBeVisible();
   await expect(page.getByText('Your rank could slip this week.')).toBeHidden();
 });
+
+test('moves between tabs during a workout without losing your place', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  await expect(bar.getByRole('link', { name: 'Workout' })).toHaveAttribute('aria-current', 'page');
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+  await bar.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  await bar.getByRole('link', { name: /^Current workout, Rest \d/ }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+});

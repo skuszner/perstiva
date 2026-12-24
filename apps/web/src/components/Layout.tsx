@@ -9,6 +9,7 @@ import {
   House,
   Menu as MenuIcon,
   Milestone,
+  Pause,
   Play,
   RefreshCw,
   Settings,
@@ -50,12 +51,12 @@ export function Layout() {
         id="main"
         className={cx(
           'mx-auto max-w-6xl px-4 sm:px-6',
-          logging ? 'min-h-dvh' : 'pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-40 md:py-8',
+          logging ? 'min-h-dvh pb-24 md:pb-0' : 'pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-40 md:py-8',
         )}
       >
         <Outlet />
       </main>
-      {!logging && <MobileBar />}
+      <MobileBar />
       <ScrollRestoration />
     </div>
   );
@@ -141,6 +142,11 @@ function MobileBar() {
       'flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium [&>svg]:box-content [&>svg]:size-5 [&>svg]:rounded-full [&>svg]:px-3.5 [&>svg]:py-0.5 [&>svg]:transition-colors',
       on ? 'text-accent-text [&>svg]:bg-accent-soft' : 'text-ink-3',
     );
+  // The main action sits in the middle and stands above the bar, whether that's starting or getting back.
+  const middle =
+    'group flex flex-1 flex-col items-center gap-1 pb-2 text-[11px] font-semibold text-ink outline-offset-0';
+  const disc =
+    '-mt-5 grid size-[52px] place-items-center rounded-full bg-accent text-accent-ink shadow-[0_0_0_4px_var(--surface),0_-1px_0_4px_var(--line)] transition-transform group-active:scale-95 [&>svg]:size-6';
   const extra = [NAV[2]!, NAV[4]!, NAV[5]!, SETTINGS];
   const link = (n: (typeof NAV)[number]) => (
     <NavLink to={n.to} end={n.to === '/'} className={({ isActive }) => tab(isActive)}>
@@ -150,32 +156,31 @@ function MobileBar() {
   );
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      {active && (
-        <Link
-          to="/workout"
-          className="flex items-center justify-between gap-3 bg-accent px-4 py-2.5 text-accent-ink"
-        >
-          <span className="truncate font-medium">{active.name}</span>
-          <span className="shrink-0 text-sm">
-            {resting ? (
-              <>
+      <nav aria-label="Main" className="flex">
+        {link(NAV[0]!)}
+        {link(NAV[1]!)}
+        {active ? (
+          <NavLink to="/workout" className={cx(middle, 'text-accent-text')}>
+            <span className={disc}>{active.pausedAt ? <Pause /> : <Dumbbell />}</span>
+            {/* The workout page shows its own clocks. */}
+            {pathname !== '/workout' && <span className="sr-only">Current workout,</span>}
+            {pathname === '/workout' ? (
+              'Workout'
+            ) : resting ? (
+              <span>
                 Rest <RestCountdown />
-              </>
+              </span>
             ) : active.pausedAt ? (
               'Paused'
             ) : (
               <ElapsedTime workout={active} />
-            )}{' '}
-            · Continue
-          </span>
-        </Link>
-      )}
-      <nav aria-label="Main" className="flex">
-        {link(NAV[0]!)}
-        {link(NAV[1]!)}
-        {!active && (
-          <button type="button" className={tab(false)} onClick={() => start().catch(toastError)}>
-            <Play />
+            )}
+          </NavLink>
+        ) : (
+          <button type="button" className={middle} onClick={() => start().catch(toastError)}>
+            <span className={disc}>
+              <Play className="translate-x-0.5 fill-current" />
+            </span>
             Start
           </button>
         )}
