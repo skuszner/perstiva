@@ -31,7 +31,7 @@ Without `--remote`, database commands act on your local copy.
 
 Don't use `supabase config push`: `config.jsonc` loosens the rate limits for local tests.
 
-To have GitHub do step 5 on every push to `main`, add the repository variable `SUPABASE_PROJECT_REF` and the secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`.
+To have GitHub do step 5 on every push to `main`, add the repository variable `SUPABASE_PROJECT_REF` and the repository secret `SUPABASE_ACCESS_TOKEN`.
 
 ## 2. Cloudflare
 
