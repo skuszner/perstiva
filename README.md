@@ -6,6 +6,13 @@
 
 _From the Latin **perstare**: to persist, to stand firm._
 
+**[perstiva.com](https://perstiva.com)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.webp">
+  <img src="docs/images/app-light.webp" alt="Perstiva's home page on a computer, and a workout being logged on a phone" width="840">
+</picture>
+
 </div>
 
 A workout tracker for strength training: plan routines, log sets in a tap, follow your progress. It works fully as a guest with no account, works offline, and syncs across devices once you sign in.
