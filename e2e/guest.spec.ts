@@ -473,3 +473,23 @@ test('celebrates a record once, without getting in the way', async ({ page }) =>
   await logSet(page, 'Bench Press', 3, '90', '5');
   await expect(bench.getByText('New record', { exact: true })).toBeVisible();
 });
+
+test('asks what to start, with the next workout first', async ({ page }) => {
+  const start = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('button', { name: 'Start', exact: true });
+  // With no routines there's nothing to ask.
+  await page.goto('history');
+  await start.click();
+  await expect(page.getByLabel('Workout name')).toBeVisible();
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Discard workout' }).click();
+
+  await addTemplate(page, 'Push Day');
+  await page.goto('routines');
+  await start.click();
+  const menu = page.getByRole('dialog', { name: 'Start a workout' });
+  await expect(menu.getByRole('button', { name: /^Empty workout/ })).toBeVisible();
+  await menu.getByRole('button', { name: /^Push Day/ }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
+});

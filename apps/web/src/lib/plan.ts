@@ -1,6 +1,15 @@
 import { useMemo } from 'react';
-import { cycleAt, cycleSlots, plannedOn, weekdayOf, type Cycle, type Routine } from '@perstiva/core';
+import {
+  cycleAt,
+  cycleSlots,
+  daysBetween,
+  plannedOn,
+  weekdayOf,
+  type Cycle,
+  type Routine,
+} from '@perstiva/core';
 import { useData } from './data';
+import { fmtDay } from './format';
 
 export interface Plan {
   /** Set while following a repeating cycle, which takes the place of planned weekdays. */
@@ -35,4 +44,41 @@ export function useWorkoutDue(): boolean {
     planned !== 'rest' &&
     planned.some((r) => !history.some((w) => w.localDate === today && w.routineId === r.id))
   );
+}
+
+export interface UpNext {
+  next: Routine;
+  /** Why it's next, or when. */
+  status: string;
+  /** Every other routine, the one that has waited longest first. */
+  others: Routine[];
+}
+
+/** The routine to offer first. Null until there's at least one. */
+export function useUpNext(): UpNext | null {
+  const { routines, history, today } = useData();
+  const { cycle, on } = usePlan();
+  if (!routines.length) return null;
+  const doneToday = new Set(history.filter((w) => w.localDate === today).map((w) => w.routineId));
+  const lastUsed = new Map<string, string>();
+  for (const w of history)
+    if (w.routineId && !lastUsed.has(w.routineId)) lastUsed.set(w.routineId, w.localDate);
+  const todays = on(today);
+  const planned = todays === 'rest' ? [] : todays.filter((r) => !doneToday.has(r.id));
+  // Without a plan for today, offer whatever has waited longest.
+  const byAge = [...routines].sort((a, b) =>
+    (lastUsed.get(a.id) ?? '').localeCompare(lastUsed.get(b.id) ?? ''),
+  );
+  const next = cycle?.next.routine ?? planned[0] ?? byAge.find((r) => !doneToday.has(r.id)) ?? byAge[0]!;
+  const last = lastUsed.get(next.id);
+  const wait = cycle ? daysBetween(today, cycle.next.day) : 0;
+  let status = 'Ready when you are';
+  if (cycle)
+    status = !wait
+      ? 'Next in your cycle'
+      : `${cycle.from > today ? 'Done for today' : 'Rest day'}. Next is ${wait === 1 ? 'tomorrow' : fmtDay(cycle.next.day)}`;
+  else if (planned.length) status = 'Planned for today';
+  else if (last)
+    status = `Last done ${fmtDay(last, today).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}`;
+  return { next, status, others: byAge.filter((r) => r.id !== next.id) };
 }

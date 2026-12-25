@@ -13,18 +13,17 @@ import {
   RefreshCw,
   Settings,
 } from 'lucide-react';
-import { useStartWorkout } from '../lib/actions';
 import { useActiveWorkout, useData } from '../lib/data';
 import { useWorkoutDue } from '../lib/plan';
 import { rest } from '../lib/restTimer';
 import { session } from '../lib/session';
 import { syncStatus } from '../lib/sync';
 import { Button, ButtonLink, Dialog, cx } from '../ui';
-import { toastError } from '../ui/toast';
 import { Wordmark } from './Brand';
 import { ElapsedTime } from './ElapsedTime';
 import { RestCountdown } from './RestBar';
 import { StartDisc } from './StartDisc';
+import { useStartMenu } from './StartMenu';
 
 const NAV: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/', label: 'Home', icon: <House /> },
@@ -71,7 +70,7 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 
 function Sidebar() {
   const active = useActiveWorkout();
-  const start = useStartWorkout();
+  const { open, menu } = useStartMenu();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface p-4 md:flex">
       <Link to="/" className="mb-6 self-start rounded px-2 pt-1">
@@ -82,7 +81,7 @@ function Sidebar() {
           {active.pausedAt ? 'Paused' : 'Continue'} · <ElapsedTime workout={active} />
         </ButtonLink>
       ) : (
-        <Button variant="primary" className="mb-4" onClick={() => start().catch(toastError)}>
+        <Button variant="primary" className="mb-4" aria-haspopup={menu ? 'dialog' : undefined} onClick={open}>
           <Play className="size-4" />
           Start workout
         </Button>
@@ -101,6 +100,7 @@ function Sidebar() {
         </NavLink>
         <StatusLine />
       </div>
+      {menu}
     </aside>
   );
 }
@@ -134,7 +134,7 @@ function StatusLine() {
 function MobileBar() {
   const active = useActiveWorkout();
   const resting = rest.use();
-  const start = useStartWorkout();
+  const { open, menu } = useStartMenu();
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
   const { standing } = useData();
@@ -177,7 +177,7 @@ function MobileBar() {
             )}
           </NavLink>
         ) : (
-          <button type="button" className={middle} onClick={() => start().catch(toastError)}>
+          <button type="button" aria-haspopup={menu ? 'dialog' : undefined} className={middle} onClick={open}>
             <StartDisc due={due} />
             Start
           </button>
@@ -193,6 +193,7 @@ function MobileBar() {
           More
         </button>
       </nav>
+      {menu}
       <Dialog open={more} onClose={() => setMore(false)} title="More">
         <nav aria-label="More" className="-mx-2 space-y-1">
           {extra.map((n) => (

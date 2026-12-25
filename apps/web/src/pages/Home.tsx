@@ -6,7 +6,6 @@ import {
   achievementById,
   addDays,
   bucketed,
-  daysBetween,
   formatVolume,
   musclesPlanned,
   totals,
@@ -15,8 +14,8 @@ import {
 import { routineFromTemplate, useStartWorkout } from '../lib/actions';
 import { improvements, useActiveWorkout, useData } from '../lib/data';
 import { save } from '../lib/db';
-import { fmtDay, fmtShort, plural } from '../lib/format';
-import { usePlan } from '../lib/plan';
+import { fmtShort, plural } from '../lib/format';
+import { usePlan, useUpNext } from '../lib/plan';
 import { Wordmark } from '../components/Brand';
 import { ElapsedTime } from '../components/ElapsedTime';
 import { AchievementBadge, RankEmblem } from '../components/Emblems';
@@ -116,10 +115,11 @@ export function countByWorkout(records: { workoutId: string }[]): Map<string, nu
 }
 
 function StartPanel() {
-  const { db, exerciseById, routines, history, today } = useData();
+  const { db, exerciseById, routines, history } = useData();
   const active = useActiveWorkout();
   const start = useStartWorkout();
-  const plan = usePlan();
+  const { cycle } = usePlan();
+  const upNext = useUpNext();
 
   if (active)
     return (
@@ -178,39 +178,14 @@ function StartPanel() {
       </Card>
     );
 
-  const doneToday = new Set(history.filter((w) => w.localDate === today).map((w) => w.routineId));
-  const lastUsed = new Map<string, string>();
-  for (const w of history)
-    if (w.routineId && !lastUsed.has(w.routineId)) lastUsed.set(w.routineId, w.localDate);
-  const { cycle } = plan;
-  const todays = plan.on(today);
-  const planned = todays === 'rest' ? [] : todays.filter((r) => !doneToday.has(r.id));
-  // Without a plan for today, offer whatever has waited longest.
-  const byAge = [...routines].sort((a, b) =>
-    (lastUsed.get(a.id) ?? '').localeCompare(lastUsed.get(b.id) ?? ''),
-  );
-  const next = cycle?.next.routine ?? planned[0] ?? byAge.find((r) => !doneToday.has(r.id)) ?? byAge[0]!;
-  const others = byAge.filter((r) => r.id !== next.id).slice(0, 4);
-  const last = lastUsed.get(next.id);
-  const wait = cycle ? daysBetween(today, cycle.next.day) : 0;
-  const status = !cycle
-    ? null
-    : !wait
-      ? 'Next in your cycle'
-      : `${cycle.from > today ? 'Done for today' : 'Rest day'}. Next is ${wait === 1 ? 'tomorrow' : fmtDay(cycle.next.day)}`;
+  if (!upNext) return null;
+  const { next, others, status } = upNext;
 
   return (
     <Card data-theme="dark" className="hero p-4 sm:p-5">
       <div className="mb-5 flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm text-ink-2">
-            {status ??
-              (planned.length
-                ? 'Planned for today'
-                : last
-                  ? `Last done ${fmtDay(last, today).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}`
-                  : 'Ready when you are')}
-          </p>
+          <p className="text-sm text-ink-2">{status}</p>
           <h2 className="mt-1.5 cast text-[2.5rem] leading-[0.95] break-words uppercase sm:text-5xl">
             {next.name}
           </h2>
@@ -254,7 +229,7 @@ function StartPanel() {
       {others.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
           <span className="text-sm text-ink-2">Or start</span>
-          {others.map((r) => (
+          {others.slice(0, 4).map((r) => (
             <Button key={r.id} size="sm" onClick={() => start(r).catch(toastError)}>
               {r.name}
             </Button>

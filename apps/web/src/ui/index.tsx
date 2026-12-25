@@ -283,7 +283,7 @@ export function Dialog({
           )}
         >
           <div className="flex items-center justify-between gap-3 py-2 pr-2 pl-5">
-            <RDialog.Title className="font-semibold">{title}</RDialog.Title>
+            <RDialog.Title className="cast text-xl">{title}</RDialog.Title>
             <RDialog.Close asChild>
               <IconButton label="Close">
                 <X className="size-5" />
