@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChartColumn } from 'lucide-react';
+import { Link } from 'react-router';
+import { ChartColumn, X } from 'lucide-react';
 import {
   addDays,
   bucketed,
@@ -7,21 +8,36 @@ import {
   exerciseHistory,
   formatVolume,
   fromKg,
+  formatWeight,
   inRange,
+  muscleSummary,
   totals,
   trainedExercises,
   weekOf,
   weeksInRange,
   workoutVolume,
+  type Muscle,
+  type Workout,
 } from '@perstiva/core';
 import { improvements, useData } from '../lib/data';
-import { cap, fmtDuration, fmtMonth, fmtShort, plural } from '../lib/format';
+import { cap, fmtDay, fmtDuration, fmtMonth, fmtShort, plural } from '../lib/format';
 import { ChartCard } from '../components/ChartCard';
 import type { Point } from '../components/charts';
-import { MuscleHeat, MuscleThumb } from '../components/MuscleMap';
+import { BodyMap, MuscleThumb } from '../components/MuscleMap';
 import { ExerciseTrend } from '../components/ExerciseTrend';
 import { RecordList } from '../components/RecordList';
-import { Button, ButtonLink, Card, Empty, PageHeader, SectionTitle, Segmented, Select, cx } from '../ui';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Empty,
+  IconButton,
+  PageHeader,
+  SectionTitle,
+  Segmented,
+  Select,
+  cx,
+} from '../ui';
 
 const RANGES = [
   { value: '28', label: '4 weeks' },
@@ -200,7 +216,7 @@ export function Analytics() {
               format={(n) => plural(n, 'workout')}
               empty="No workouts in this period."
             />
-            <Muscles rows={byMuscle(ws)} />
+            <Muscles ws={ws} />
             <Activity />
           </div>
           <section id="records" className="scroll-mt-4">
@@ -239,11 +255,15 @@ export function Analytics() {
   );
 }
 
-function Muscles({ rows }: { rows: ReturnType<typeof byMuscle> }) {
+function Muscles({ ws }: { ws: Workout[] }) {
+  const rows = useMemo(() => byMuscle(ws), [ws]);
   const {
     settings: { unit },
   } = useData();
   const [metric, setMetric] = useState<'sets' | 'volume'>('sets');
+  const [selected, setSelected] = useState<Muscle | null>(null);
+  /** The row that opened a muscle, so the keyboard goes there and back. Taps on the body leave it alone. */
+  const [row, setRow] = useState<Muscle | null>(null);
   const value = (r: (typeof rows)[number]) => (metric === 'sets' ? r.sets : r.volumeKg);
   const sorted = rows.filter((r) => value(r) > 0).sort((a, b) => value(b) - value(a));
   const max = Math.max(1, ...sorted.map(value));
@@ -265,29 +285,137 @@ function Muscles({ rows }: { rows: ReturnType<typeof byMuscle> }) {
         />
       </div>
       <div className="mb-4">
-        <MuscleHeat values={sorted.map((r) => ({ muscle: r.muscle, value: value(r) }))} />
+        <BodyMap
+          values={sorted.map((r) => ({ muscle: r.muscle, value: value(r) }))}
+          selected={selected}
+          onSelect={(m) => {
+            setSelected(m);
+            setRow(null);
+          }}
+        />
       </div>
-      <ul className="space-y-1">
+      {selected && (
+        <MuscleDetail
+          key={selected}
+          muscle={selected}
+          ws={ws}
+          focus={!!row}
+          onClose={() => setSelected(null)}
+        />
+      )}
+      <ul className="-mx-2" hidden={!!selected}>
         {sorted.map((r) => (
-          <li
-            key={r.muscle}
-            title={`${plural(r.sets, 'set')}, ${formatVolume(r.volumeKg, unit)} ${unit}`}
-            className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 rounded py-0.5 text-sm hover:bg-raised"
-          >
-            <span>{cap(r.muscle)}</span>
-            <span className="flex items-center gap-2">
-              <span
-                className="h-4 rounded-r bg-chart"
-                style={{ width: `calc((100% - 5rem) * ${value(r) / max})`, minWidth: 3 }}
-              />
-              <span className="whitespace-nowrap text-ink-2 tabular-nums">
-                {metric === 'sets' ? r.sets : `${formatVolume(r.volumeKg, unit)} ${unit}`}
+          <li key={r.muscle}>
+            <button
+              type="button"
+              ref={(el) => {
+                if (el && !selected && row === r.muscle) el.focus({ preventScroll: true });
+              }}
+              onClick={() => {
+                setSelected(r.muscle);
+                setRow(r.muscle);
+              }}
+              title={`${plural(r.sets, 'set')}, ${formatVolume(r.volumeKg, unit)} ${unit}`}
+              className="grid w-full grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-raised"
+            >
+              <span>{cap(r.muscle)}</span>
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-4 rounded-r bg-chart"
+                  style={{ width: `calc((100% - 5rem) * ${value(r) / max})`, minWidth: 3 }}
+                />
+                <span className="whitespace-nowrap text-ink-2 tabular-nums">
+                  {metric === 'sets' ? r.sets : `${formatVolume(r.volumeKg, unit)} ${unit}`}
+                </span>
               </span>
-            </span>
+            </button>
           </li>
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** Takes the place of the bars while a muscle is picked. */
+function MuscleDetail({
+  muscle,
+  ws,
+  focus,
+  onClose,
+}: {
+  muscle: Muscle;
+  ws: Workout[];
+  focus: boolean;
+  onClose: () => void;
+}) {
+  const {
+    history,
+    bests,
+    exerciseById,
+    today,
+    settings: { unit },
+  } = useData();
+  const now = muscleSummary(ws, muscle);
+  const ever = muscleSummary(history, muscle);
+  const lifts = (now.lifts.length ? now : ever).lifts.slice(0, 3);
+  const best = (id: string) => {
+    const b = bests.get(id);
+    if (!b) return '';
+    return b.weight > 0
+      ? `${formatWeight(b.weight, unit)} ${unit}`
+      : plural(Math.max(0, ...b.repsAt.values()), 'rep');
+  };
+  return (
+    <section aria-label={cap(muscle)} className="animate-rise rounded-xl border border-line p-3 pl-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="pt-0.5">
+          <h3 className="font-semibold">{cap(muscle)}</h3>
+          <p className="text-sm text-ink-2">
+            {ever.lastDay ? `Last trained ${fmtDay(ever.lastDay, today)}` : 'Not trained directly yet'}
+          </p>
+        </div>
+        <IconButton label="Back to all muscles" autoFocus={focus} onClick={onClose}>
+          <X className="size-5" />
+        </IconButton>
+      </div>
+      <dl className="mt-2 grid grid-cols-3 gap-2">
+        {[
+          ['Sets', now.sets.toLocaleString('en')],
+          ['Volume', now.volumeKg ? `${formatVolume(now.volumeKg, unit)} ${unit}` : '–'],
+          ['Helped in', plural(now.helped, 'set')],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-ink-2">{k}</dt>
+            <dd className="font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {lifts.length > 0 && (
+        <>
+          <p className="mt-3 flex justify-between border-t border-line pt-3 text-xs text-ink-2">
+            <span>Main lifts</span>
+            <span>Your best</span>
+          </p>
+          <ul>
+            {lifts.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                {exerciseById.has(l.id) ? (
+                  <Link to={`/exercises/${l.id}`} className="min-w-0 truncate font-medium hover:underline">
+                    {l.name}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 truncate font-medium">{l.name}</span>
+                )}
+                <span className="shrink-0 tabular-nums">{best(l.id)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <ButtonLink to={`/exercises?muscle=${muscle}`} className="mt-3 w-full">
+        See {muscle} exercises
+      </ButtonLink>
+    </section>
   );
 }
 

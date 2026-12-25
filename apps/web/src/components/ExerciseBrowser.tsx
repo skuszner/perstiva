@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type Muscle } from '@perstiva/core';
 import { cap } from '../lib/format';
@@ -16,10 +16,21 @@ const tokens = (s: string) =>
     .filter(Boolean);
 
 /** Search plus filters. Every typed word must start a word in the name, muscle or equipment. */
-export function useExerciseSearch() {
+export function useExerciseSearch(chosen?: [Muscle | null, (m: Muscle | null) => void]) {
   const { exercises, customIds, previous } = useData();
   const [query, setQuery] = useState('');
-  const [muscle, setMuscle] = useState<Muscle | null>(null);
+  const own = useState<Muscle | null>(null);
+  const [muscle, setMuscle] = chosen ?? own;
+  const chips = useRef<HTMLDivElement>(null);
+  // Picked somewhere else, its chip may be scrolled out of sight.
+  useEffect(() => {
+    const row = chips.current;
+    const chip = muscle && row?.querySelector<HTMLElement>(`[data-chip=${muscle}]`);
+    if (!row || !chip) return;
+    const [a, b] = [row.getBoundingClientRect(), chip.getBoundingClientRect()];
+    if (b.left < a.left || b.right > a.right)
+      row.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, behavior: 'smooth' });
+  }, [muscle]);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [mine, setMine] = useState(false);
   const q = useDeferredValue(query);
@@ -89,16 +100,21 @@ export function useExerciseSearch() {
           ))}
         </Select>
       </div>
-      <div className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div
+        ref={chips}
+        className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+      >
         {customIds.size > 0 && (
           <Chip on={mine} onClick={() => setMine(!mine)}>
             My exercises
           </Chip>
         )}
         {MUSCLES.map((m) => (
-          <Chip key={m} on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
-            {cap(m)}
-          </Chip>
+          <span key={m} data-chip={m}>
+            <Chip on={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
+              {cap(m)}
+            </Chip>
+          </span>
         ))}
       </div>
     </div>

@@ -223,6 +223,33 @@ describe('analytics', () => {
       secondary: ['shoulders'],
     });
   });
+  it('sums up one muscle, keeping direct work apart from help in other lifts', () => {
+    const ws = [
+      workout('2026-01-07', { 'triceps-pushdown': [[30, 10]] }),
+      workout('2026-01-05', {
+        'bench-press': [
+          [60, 5, { type: 'warmup' }],
+          [100, 5],
+          [100, 5],
+        ],
+        'triceps-pushdown': [[25, 10]],
+      }),
+    ];
+    expect(C.muscleSummary(ws, 'triceps')).toEqual({
+      sets: 2,
+      volumeKg: 550,
+      helped: 2,
+      lastDay: '2026-01-07',
+      lifts: [{ id: C.catalogId('triceps-pushdown'), name: 'Triceps Pushdown', sets: 2 }],
+    });
+    expect(C.muscleSummary(ws, 'calves')).toEqual({
+      sets: 0,
+      volumeKg: 0,
+      helped: 0,
+      lastDay: null,
+      lifts: [],
+    });
+  });
   it('works out what a routine will train, skipping deleted exercises', () => {
     const plan = (exerciseId: string, targetSets: number) => ({
       id: C.newId(),

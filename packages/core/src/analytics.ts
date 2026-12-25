@@ -58,6 +58,36 @@ export function byMuscle(ws: Workout[]): { muscle: Muscle; volumeKg: number; set
   return [...map.values()].filter((m) => m.sets > 0).sort((a, b) => b.sets - a.sets);
 }
 
+export interface MuscleSummary {
+  /** Working sets that trained it directly, and the weight they moved. */
+  sets: number;
+  volumeKg: number;
+  /** Working sets of other lifts that it assisted in. */
+  helped: number;
+  lastDay: Day | null;
+  /** Exercises that train it directly, most sets first. */
+  lifts: { id: string; name: string; sets: number }[];
+}
+
+export function muscleSummary(ws: Workout[], muscle: Muscle): MuscleSummary {
+  const out: MuscleSummary = { sets: 0, volumeKg: 0, helped: 0, lastDay: null, lifts: [] };
+  const lifts = new Map<string, MuscleSummary['lifts'][number]>();
+  for (const w of [...ws].sort(byCompletion))
+    for (const e of w.exercises) {
+      const sets = e.sets.filter(isWorkingSet).length;
+      if (!sets) continue;
+      if (e.muscle === muscle) {
+        out.sets += sets;
+        out.volumeKg += exerciseVolume(e);
+        if (!out.lastDay || w.localDate > out.lastDay) out.lastDay = w.localDate;
+        const total = (lifts.get(e.exerciseId)?.sets ?? 0) + sets;
+        lifts.set(e.exerciseId, { id: e.exerciseId, name: e.name, sets: total });
+      } else if (e.secondary.includes(muscle)) out.helped += sets;
+    }
+  out.lifts = [...lifts.values()].sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name));
+  return out;
+}
+
 export interface ExercisePoint {
   workoutId: string;
   day: Day;

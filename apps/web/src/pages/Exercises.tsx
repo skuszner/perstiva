@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronLeft, Dumbbell, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { exerciseHistory, formatVolume, formatWeight } from '@perstiva/core';
+import { MUSCLES, exerciseHistory, formatVolume, formatWeight, type Muscle } from '@perstiva/core';
 import { useData } from '../lib/data';
 import { remove, save } from '../lib/db';
 import { cap, fmtDay, fmtSet, plural } from '../lib/format';
@@ -16,7 +16,11 @@ import { NotFound } from './NotFound';
 
 export function Exercises() {
   const { customIds, previous } = useData();
-  const { results, controls, reset } = useExerciseSearch();
+  // Kept in the address, so other pages can link to a muscle and going back returns to it.
+  const [params, setParams] = useSearchParams();
+  const muscle = MUSCLES.find((m) => m === params.get('muscle')) ?? null;
+  const setMuscle = (m: Muscle | null) => setParams(m ? { muscle: m } : {}, { replace: true });
+  const { results, controls, reset } = useExerciseSearch([muscle, setMuscle]);
   const [creating, setCreating] = useState(false);
   return (
     <>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Muscle, MusclesWorked } from '@perstiva/core';
 import { cap, plural } from '../lib/format';
 import { cx } from '../ui';
@@ -236,24 +237,100 @@ export function MuscleList({ worked }: { worked: MusclesWorked }) {
   );
 }
 
-/** Where the work went over a period: the stronger the colour, the more of it. Goes beside a chart of the same numbers. */
-export function MuscleHeat({ values }: { values: { muscle: Muscle; value: number }[] }) {
+const VIEWS = ['front', 'back'] as const;
+
+/**
+ * Where the work went over a period, to tap on: the stronger the colour, the more of it.
+ * Hidden from screen readers and the keyboard, so always put real buttons for the same muscles beside it.
+ */
+export function BodyMap({
+  values,
+  selected,
+  onSelect,
+}: {
+  values: { muscle: Muscle; value: number }[];
+  selected: Muscle | null;
+  onSelect: (m: Muscle | null) => void;
+}) {
+  const [hovered, setHovered] = useState<Muscle | null>(null);
   const max = Math.max(1, ...values.map((v) => v.value));
-  const strength = Object.fromEntries(values.map((v) => [v.muscle, v.value / max])) as Partial<
-    Record<Muscle, number>
-  >;
+  const colour = (m: Muscle) => {
+    const value = values.find((v) => v.muscle === m)?.value;
+    if (value) return { className: 'fill-accent', fillOpacity: 0.2 + (0.8 * value) / max };
+    return { className: 'fill-ink-3/30' };
+  };
+  const at = (e: { target: EventTarget }) =>
+    ((e.target as Element).closest('[data-part]')?.getAttribute('data-part') ?? null) as Muscle | null;
+  const named = hovered ?? selected;
   return (
-    <div aria-hidden className="flex justify-center gap-4">
-      {(['front', 'back'] as const).map((view) => (
-        <Figure
-          key={view}
-          view={view}
-          main={values.map((v) => v.muscle)}
-          secondary={[]}
-          strength={strength}
-          className="h-44"
-        />
-      ))}
+    <div aria-hidden className="select-none">
+      <div className="flex justify-center gap-6">
+        {VIEWS.map((view) => {
+          const parts = Object.entries(SHAPES[view]) as [Muscle, string[]][];
+          const half = (
+            <>
+              <path d={BODY} className="fill-raised" />
+              {/* Slim muscles are hard to hit with a thumb, so each one also catches taps just outside it. */}
+              {parts.map(([m, paths]) => (
+                <g
+                  key={m}
+                  data-part={m}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={9}
+                  pointerEvents="stroke"
+                >
+                  {paths.map((d) => (
+                    <path key={d} d={d} />
+                  ))}
+                </g>
+              ))}
+              {parts.map(([m, paths]) => {
+                const { className, ...fill } = colour(m);
+                return (
+                  <g
+                    key={m}
+                    data-part={m}
+                    {...fill}
+                    strokeWidth={1.3}
+                    strokeLinejoin="round"
+                    className={cx(
+                      'transition-[fill,fill-opacity,stroke] duration-200',
+                      className,
+                      selected === m ? 'stroke-ink' : hovered === m ? 'stroke-ink-3' : 'stroke-transparent',
+                    )}
+                  >
+                    {paths.map((d) => (
+                      <path key={d} d={d} />
+                    ))}
+                  </g>
+                );
+              })}
+            </>
+          );
+          return (
+            <div key={view} className="text-center">
+              <svg
+                viewBox="4 0 92 216"
+                className={'h-56 [&_[data-part]]:cursor-pointer'}
+                onClick={(e) => {
+                  const m = at(e);
+                  if (m) onSelect(m === selected ? null : m);
+                }}
+                onPointerOver={(e) => e.pointerType === 'mouse' && setHovered(at(e))}
+                onPointerLeave={() => setHovered(null)}
+              >
+                {half}
+                <g transform="matrix(-1 0 0 1 100 0)">{half}</g>
+              </svg>
+              <span className="text-xs text-ink-3">{cap(view)}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className={cx('mt-1 text-center text-sm', named ? 'font-medium' : 'text-ink-2')}>
+        {named ? cap(named) : 'Tap a muscle'}
+      </p>
     </div>
   );
 }

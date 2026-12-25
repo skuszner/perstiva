@@ -412,3 +412,42 @@ test('beeps when a rest ends, never later when the next set is ticked', async ({
   await expect(timer).toBeHidden();
   expect(await heard()).toBe(2);
 });
+
+test('explores training by tapping muscles on the body', async ({ page }) => {
+  await importSample(page, 6);
+  await page.goto('analytics');
+  const card = page.locator('section', { has: page.getByRole('heading', { name: 'Muscle groups' }) });
+  await card.locator('[data-part=triceps] path').last().click();
+  const detail = page.getByRole('region', { name: 'Triceps' });
+  await expect(detail.getByText(/^Last trained/)).toBeVisible();
+  await expect(detail.getByRole('link', { name: 'Triceps Pushdown' })).toBeVisible();
+  await card.locator('[data-part=forearms] path').last().click();
+  await expect(page.getByRole('region', { name: 'Forearms' })).toContainText('Not trained directly yet');
+
+  // The same thing without the picture, and the keyboard keeps its place.
+  await page.getByRole('button', { name: 'Back to all muscles' }).click();
+  const row = card.getByRole('button', { name: /^Chest/ });
+  await row.press('Enter');
+  await expect(page.getByRole('button', { name: 'Back to all muscles' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(row).toBeFocused();
+
+  await row.click();
+  await page.getByRole('link', { name: 'See chest exercises' }).click();
+  await expect(page.getByRole('button', { name: 'Chest', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.goto('exercises?muscle=calves');
+  await expect(page.getByRole('button', { name: 'Calves', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Calves', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('link', { name: /^Standing Calf Raise/ }).click();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Calves', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
