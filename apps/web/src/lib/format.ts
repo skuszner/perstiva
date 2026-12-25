@@ -72,7 +72,7 @@ export function fmtRecord(r: PersonalRecord, unit: Unit): string {
     return r.weightKg ? `${r.value} reps at ${formatWeight(r.weightKg, unit)} ${unit}` : `${r.value} reps`;
   return `${formatWeight(r.value, unit, r.kind === 'weight' ? 2 : r.kind === 'e1rm' ? 1 : 0)} ${unit}`;
 }
-export function fmtGain(r: PersonalRecord, unit: Unit): string | null {
+export function fmtGain(r: Pick<PersonalRecord, 'kind' | 'value' | 'previous'>, unit: Unit): string | null {
   if (r.previous === null) return null;
   const d = r.value - r.previous;
   return r.kind === 'reps' ? `+${d}` : `+${formatWeight(d, unit, 1)} ${unit}`;

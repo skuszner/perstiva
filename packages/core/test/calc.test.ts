@@ -184,9 +184,19 @@ describe('records', () => {
   });
   it('flags live sets the same way', () => {
     const b = C.analyseRecords([first]).bests.get(C.catalogId('bench-press'));
-    expect(C.setRecordKinds(b, C.newSet({ weightKg: 105, reps: 5, done: true }))).toEqual(['weight', 'e1rm']);
-    expect(C.setRecordKinds(b, C.newSet({ weightKg: 105, reps: 5, done: false }))).toEqual([]);
-    expect(C.setRecordKinds(undefined, C.newSet({ weightKg: 105, reps: 5, done: true }))).toEqual([]);
+    const heavier = C.newSet({ weightKg: 105, reps: 5, done: true });
+    expect(C.setRecords(b, heavier)).toMatchObject([
+      { kind: 'weight', value: 105, previous: 100 },
+      { kind: 'e1rm', previous: b!.e1rm },
+    ]);
+    expect(C.setRecords(b, C.newSet({ weightKg: 100, reps: 7, done: true }))[0]).toEqual({
+      kind: 'reps',
+      value: 7,
+      previous: 5,
+      weightKg: 100,
+    });
+    expect(C.setRecords(b, { ...heavier, done: false })).toEqual([]);
+    expect(C.setRecords(undefined, heavier)).toEqual([]);
   });
 });
 

@@ -48,9 +48,9 @@ test('suggests last time’s numbers, logs them in one tap, and spots a record',
   await bench.getByRole('checkbox', { name: 'Set 1 done' }).click();
   await expect(bench.getByLabel('Set 1 weight in kg')).toHaveValue('80');
   await expect(bench.getByLabel('Set 1 reps')).toHaveValue('8');
-  await expect(bench.getByText('Record')).toBeHidden();
+  await expect(bench.getByText('Record', { exact: true })).toBeHidden();
   await logSet(page, 'Bench Press', 2, '85', '5');
-  await expect(bench.getByText('Record')).toBeVisible();
+  await expect(bench.getByText('Record', { exact: true })).toBeVisible();
   await finishWorkout(page);
   await expect(page.getByText(/records? in this workout/)).toBeVisible();
 });
@@ -450,4 +450,26 @@ test('explores training by tapping muscles on the body', async ({ page }) => {
     'aria-pressed',
     'true',
   );
+});
+
+test('celebrates a record once, without getting in the way', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  const start = page.getByRole('button', { name: 'Start Push Day' });
+  await start.click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await page.goto('');
+  await start.click();
+  const bench = page.getByRole('region', { name: 'Bench Press' });
+  await logSet(page, 'Bench Press', 1, '85', '5');
+  await expect(bench.getByText('New record', { exact: true })).toBeVisible();
+  await expect(bench.getByText('New record. Heaviest weight, +5 kg')).toBeAttached();
+  await expect(bench.getByText('New record', { exact: true })).toBeHidden();
+  await expect(bench.getByText('+5 kg', { exact: true })).toBeVisible();
+  // The same weight again keeps its badge, but isn't a second record.
+  await logSet(page, 'Bench Press', 2, '85', '5');
+  await expect(bench.getByText('Record', { exact: true })).toHaveCount(2);
+  await expect(bench.getByText('New record', { exact: true })).toBeHidden();
+  await logSet(page, 'Bench Press', 3, '90', '5');
+  await expect(bench.getByText('New record', { exact: true })).toBeVisible();
 });

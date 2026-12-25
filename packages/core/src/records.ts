@@ -46,16 +46,22 @@ function repsToBeat(b: Bests, weight: number): number | null {
   return max;
 }
 
-/** Which set-level records a set would break. Powers the live badge while training. */
-export function setRecordKinds(b: Bests | undefined, s: WorkoutSet): RecordKind[] {
+/** A record one set breaks, with the number it beat. */
+export type SetRecord = Pick<PersonalRecord, 'kind' | 'value' | 'weightKg'> & { previous: number };
+
+/** The records a set would break, most impressive first. Powers the live badge while training. */
+export function setRecords(b: Bests | undefined, s: WorkoutSet): SetRecord[] {
   if (!b || b.sessions === 0 || !isWorkingSet(s)) return [];
   const weight = s.weightKg ?? 0;
   const reps = s.reps!;
-  const out: RecordKind[] = [];
-  if (weight > b.weight + EPS) out.push('weight');
-  if ((estimate1rm(weight, reps) ?? 0) > b.e1rm + EPS && b.e1rm > 0) out.push('e1rm');
+  const out: SetRecord[] = [];
+  const push = (kind: RecordKind, value: number, previous: number) =>
+    out.push({ kind, value, previous, weightKg: weight });
+  if (weight > b.weight + EPS) push('weight', weight, b.weight);
   const target = repsToBeat(b, weight);
-  if (target !== null && reps > target) out.push('reps');
+  if (target !== null && reps > target) push('reps', reps, target);
+  const e1rm = estimate1rm(weight, reps) ?? 0;
+  if (e1rm > b.e1rm + EPS && b.e1rm > 0) push('e1rm', e1rm, b.e1rm);
   return out;
 }
 

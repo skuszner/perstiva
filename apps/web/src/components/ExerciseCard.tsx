@@ -7,20 +7,22 @@ import {
   fromKg,
   newSet,
   previousSet,
-  setRecordKinds,
+  setRecords,
   suggestSet,
   toKg,
   type Bests,
   type Performance,
+  type SetRecord,
   type SetType,
   type Unit,
   type WorkoutExercise,
   type WorkoutSet,
 } from '@perstiva/core';
-import { SET_TYPE_LABEL, fmtDay, fmtSet } from '../lib/format';
+import { RECORD_LABEL, SET_TYPE_LABEL, fmtDay, fmtGain, fmtSet } from '../lib/format';
 import { Button, Card, Dialog, IconButton, Menu, cx, type MenuItem } from '../ui';
 import { NumberField } from '../ui/NumberField';
 import { MuscleMap, MuscleThumb } from './MuscleMap';
+import { RecordMoment } from './RecordMoment';
 
 const TYPE_ICON: Record<SetType, ReactNode> = {
   normal: <Check />,
@@ -58,6 +60,7 @@ export function ExerciseCard({
 }: Props) {
   const [notes, setNotes] = useState(e.notes !== '');
   const [showMuscles, setShowMuscles] = useState(false);
+  const [announced, setAnnounced] = useState('');
   const allDone = e.sets.length > 0 && e.sets.every((s) => s.done);
   const changeSet = (id: string, fn: (s: WorkoutSet) => WorkoutSet) =>
     onChange((x) => ({ ...x, sets: x.sets.map((s) => (s.id === id ? fn(s) : s)) }));
@@ -125,7 +128,8 @@ export function ExerciseCard({
             exercise={e}
             unit={unit}
             previous={previous}
-            isRecord={setRecordKinds(bests, s).length > 0}
+            bests={bests}
+            onRecord={(r) => setAnnounced(`New record. ${RECORD_LABEL[r.kind]}, ${fmtGain(r, unit)}`)}
             onChange={(fn) => changeSet(s.id, fn)}
             onDone={onSetDone}
             onRemove={() => {
@@ -135,6 +139,9 @@ export function ExerciseCard({
           />
         ))}
       </ul>
+      <p className="sr-only" aria-live="polite">
+        {announced}
+      </p>
       <Button
         variant="ghost"
         className="mt-1 w-full"
@@ -167,7 +174,8 @@ interface RowProps {
   exercise: WorkoutExercise;
   unit: Unit;
   previous?: Performance;
-  isRecord: boolean;
+  bests?: Bests;
+  onRecord: (r: SetRecord) => void;
   onChange: (fn: (s: WorkoutSet) => WorkoutSet) => void;
   onDone?: (s: WorkoutSet) => void;
   onRemove: () => void;
@@ -178,7 +186,8 @@ function SetRow({
   exercise: e,
   unit,
   previous,
-  isRecord,
+  bests,
+  onRecord,
   onChange,
   onDone,
   onRemove,
@@ -186,8 +195,10 @@ function SetRow({
   const weightRef = useRef<HTMLInputElement>(null);
   const repsRef = useRef<HTMLInputElement>(null);
   const [missing, setMissing] = useState(false);
-  // Only a tick made here celebrates, not sets that were already done when the page opened.
+  // Only a tick made here animates, not sets that were already done when the page opened.
   const [ticked, setTicked] = useState(false);
+  const [moment, setMoment] = useState<SetRecord | null>(null);
+  const [record] = setRecords(bests, s);
   const hint = suggestSet(e, index, previous);
   const last = previousSet(e.sets, index, previous);
   const number = e.sets.slice(0, index + 1).filter((x) => x.type !== 'warmup').length;
@@ -195,6 +206,7 @@ function SetRow({
 
   const toggle = () => {
     if (s.done) {
+      setMoment(null);
       onChange((x) => ({ ...x, done: false, doneAt: null }));
       return;
     }
@@ -211,6 +223,18 @@ function SetRow({
     setTicked(true);
     onChange((x) => completeSet(x, hint, e.tracking) ?? x);
     onDone?.(done);
+    // Matching a record set earlier in this workout keeps its badge, but isn't a second record.
+    const earlier = e.sets.filter((x) => x.id !== s.id).flatMap((x) => setRecords(bests, x));
+    const beaten = setRecords(bests, done).find(
+      (r) =>
+        !earlier.some(
+          (x) => x.kind === r.kind && x.value >= r.value && (r.kind !== 'reps' || x.weightKg! >= r.weightKg!),
+        ),
+    );
+    if (beaten) {
+      setMoment(beaten);
+      onRecord(beaten);
+    }
   };
   // Clearing the reps of a ticked set unticks it: a set without reps isn't done.
   const setReps = (reps: number | null) =>
@@ -224,13 +248,9 @@ function SetRow({
 
   return (
     <li
-      className={cx(
-        COLUMNS,
-        'rounded-lg px-1 py-0.5 transition-colors',
-        s.done && 'bg-accent-soft',
-        s.done && ticked && isRecord && 'animate-record',
-      )}
+      className={cx(COLUMNS, 'relative rounded-lg px-1 py-0.5 transition-colors', s.done && 'bg-accent-soft')}
     >
+      {moment && s.done && <RecordMoment record={moment} unit={unit} onEnd={() => setMoment(null)} />}
       <Menu
         align="start"
         label={name}
@@ -257,10 +277,16 @@ function SetRow({
         ]}
       />
       <span className="text-sm leading-tight text-ink-2 tabular-nums">
-        {isRecord ? (
-          <span className="inline-block animate-pop rounded bg-brass-soft px-1.5 py-0.5 text-xs font-semibold text-brass">
-            Record
-          </span>
+        {record ? (
+          <>
+            <span className="inline-block rounded bg-brass-soft px-1.5 text-xs/5 font-semibold text-brass">
+              Record
+            </span>
+            <span className="block text-xs whitespace-nowrap text-brass">
+              {fmtGain(record, unit)}
+              {record.kind === 'reps' ? ' reps' : record.kind === 'e1rm' ? ' 1RM' : ''}
+            </span>
+          </>
         ) : last ? (
           fmtSet(last, unit, e.tracking === 'bodyweight').replace('× ', '×\u00a0')
         ) : (
