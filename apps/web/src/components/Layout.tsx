@@ -9,13 +9,13 @@ import {
   House,
   Menu as MenuIcon,
   Milestone,
-  Pause,
   Play,
   RefreshCw,
   Settings,
 } from 'lucide-react';
 import { useStartWorkout } from '../lib/actions';
 import { useActiveWorkout, useData } from '../lib/data';
+import { useWorkoutDue } from '../lib/plan';
 import { rest } from '../lib/restTimer';
 import { session } from '../lib/session';
 import { syncStatus } from '../lib/sync';
@@ -24,6 +24,7 @@ import { toastError } from '../ui/toast';
 import { Wordmark } from './Brand';
 import { ElapsedTime } from './ElapsedTime';
 import { RestCountdown } from './RestBar';
+import { StartDisc } from './StartDisc';
 
 const NAV: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/', label: 'Home', icon: <House /> },
@@ -130,19 +131,6 @@ function StatusLine() {
   );
 }
 
-/** A play triangle with all three corners equally far from the middle, so it looks centred in a circle. */
-const StartIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden className="scale-115">
-    <path
-      d="M8.5 5.6v12.8L19.3 12Z"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 function MobileBar() {
   const active = useActiveWorkout();
   const resting = rest.use();
@@ -150,6 +138,7 @@ function MobileBar() {
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
   const { standing } = useData();
+  const due = useWorkoutDue();
   const tab = (on: boolean) =>
     cx(
       'flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium [&>svg]:box-content [&>svg]:size-5 [&>svg]:rounded-full [&>svg]:px-3.5 [&>svg]:py-0.5 [&>svg]:transition-colors',
@@ -158,8 +147,6 @@ function MobileBar() {
   // The main action sits in the middle and stands above the bar, whether that's starting or getting back.
   const middle =
     'group flex flex-1 flex-col items-center gap-1 pb-2 text-[11px] font-semibold text-ink outline-offset-0';
-  const disc =
-    '-mt-5 grid size-[52px] place-items-center rounded-full bg-accent text-accent-ink shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_38%,var(--surface))] transition-transform group-active:scale-95 [&>svg]:size-6';
   const extra = [NAV[2]!, NAV[4]!, NAV[5]!, SETTINGS];
   const link = (n: (typeof NAV)[number]) => (
     <NavLink to={n.to} end={n.to === '/'} className={({ isActive }) => tab(isActive)}>
@@ -174,7 +161,7 @@ function MobileBar() {
         {link(NAV[1]!)}
         {active ? (
           <NavLink to="/workout" className={cx(middle, 'text-accent-text')}>
-            <span className={disc}>{active.pausedAt ? <Pause /> : <Dumbbell />}</span>
+            <StartDisc active={active} />
             {/* The workout page shows its own clocks. */}
             {pathname !== '/workout' && <span className="sr-only">Current workout,</span>}
             {pathname === '/workout' ? (
@@ -191,9 +178,7 @@ function MobileBar() {
           </NavLink>
         ) : (
           <button type="button" className={middle} onClick={() => start().catch(toastError)}>
-            <span className={disc}>
-              <StartIcon />
-            </span>
+            <StartDisc due={due} />
             Start
           </button>
         )}

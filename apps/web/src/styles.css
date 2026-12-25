@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
+@import '@fontsource/saira-semi-condensed/latin-700.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
-  --bg: #f5f7f6;
+  --bg: #ebefed;
   --surface: #ffffff;
-  --raised: #edf0ef;
+  --raised: #e0e6e4;
   --line: #dde3e1;
   --ink: #131918;
   --ink-2: #4c5856;
@@ -76,6 +77,8 @@
   --animate-pop: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   --animate-fade: fade 0.15s ease-out both;
   --animate-tick: tick 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-bump: bump 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-ripple: ripple 3.6s ease-out infinite;
   --animate-moment: moment 1.7s ease-out both;
   --animate-shine: shine 0.7s 0.15s ease-in-out both;
 }
@@ -99,6 +102,22 @@
 @keyframes tick {
   from {
     transform: scale(0.3) rotate(-20deg);
+  }
+}
+@keyframes bump {
+  35% {
+    transform: scale(1.12);
+  }
+}
+@keyframes ripple {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
   }
 }
 @keyframes moment {
@@ -164,6 +183,31 @@
     }
   }
 }
+/* Titles and numbers, in squared letters like the ones cast into plates. */
+@utility cast {
+  font-family: 'Saira Semi Condensed', var(--font-sans);
+  font-weight: 700;
+  line-height: 1.1;
+}
+/* A deep green panel for the one thing to do next. Put `data-theme="dark"` on it too, so everything inside suits it. */
+[data-theme='dark'].hero {
+  --surface: #06352c;
+  --bg: #042a23;
+  --raised: rgb(255 255 255 / 0.13);
+  --line: rgb(255 255 255 / 0.22);
+  --ink: #f1f8f5;
+  --ink-2: #b0d2c8;
+  --ink-3: #b9d3cb;
+  --accent: #5fdcbc;
+  --accent-soft: rgb(255 255 255 / 0.12);
+  --iron: #0a4a3e;
+  --iron-edge: #14604f;
+  --iron-dish: #052e26;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+}
 @utility field {
   @apply h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink transition-colors placeholder:text-ink-3;
   /* One shape drawn inside the box. A border plus an outer shadow came apart at 125% scaling. */
@@ -203,7 +247,7 @@
     }
   }
 }
-/* A weight plate drawn faintly enough for text to cross. Centred behind the next workout's figures unless `--at` says otherwise. */
+/* A weight plate drawn faintly enough for text to cross. Centre it with `--at`. */
 @utility plate-rings {
   --ring: color-mix(in oklab, var(--accent) 7%, transparent);
   background-image: radial-gradient(

@@ -211,7 +211,7 @@ export function ExerciseDetail() {
                 {best.weight > 0 && (
                   <div>
                     <dt className="text-sm text-ink-2">Heaviest</dt>
-                    <dd className="text-xl font-semibold">
+                    <dd className="cast text-2xl">
                       {formatWeight(best.weight, settings.unit)} {settings.unit}
                     </dd>
                   </div>
@@ -219,7 +219,7 @@ export function ExerciseDetail() {
                 {best.e1rm > 0 && !bodyweight && (
                   <div>
                     <dt className="text-sm text-ink-2">Estimated 1RM</dt>
-                    <dd className="text-xl font-semibold">
+                    <dd className="cast text-2xl">
                       {formatWeight(best.e1rm, settings.unit, 1)} {settings.unit}
                     </dd>
                   </div>
@@ -227,13 +227,13 @@ export function ExerciseDetail() {
                 {bodyweight && (
                   <div>
                     <dt className="text-sm text-ink-2">Most reps</dt>
-                    <dd className="text-xl font-semibold">{Math.max(...best.repsAt.values())}</dd>
+                    <dd className="cast text-2xl">{Math.max(...best.repsAt.values())}</dd>
                   </div>
                 )}
               </dl>
               {own.length > 0 && (
                 <>
-                  <h2 className="px-4 pb-3 font-semibold sm:px-5">Records</h2>
+                  <h2 className="px-4 pb-3 cast text-xl sm:px-5">Records</h2>
                   <div className="max-h-96 overflow-y-auto border-t border-line">
                     <RecordList records={own} showExercise={false} />
                   </div>

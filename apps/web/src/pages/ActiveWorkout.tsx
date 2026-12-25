@@ -426,7 +426,7 @@ function NameInput({ value, onChange }: { value: string; onChange: (v: string) =
         else if (t !== value) onChange(t);
       }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      className="w-full truncate rounded bg-transparent text-lg font-semibold tracking-tight outline-none focus:bg-surface"
+      className="w-full truncate rounded bg-transparent cast text-xl uppercase outline-none focus:bg-surface"
     />
   );
 }

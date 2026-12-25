@@ -160,13 +160,13 @@ export function Analytics() {
             ].map(([k, v]) => (
               <div key={k}>
                 <p className="text-sm text-ink-2">{k}</p>
-                <p className="text-xl font-semibold tracking-tight">{v}</p>
+                <p className="cast text-2xl">{v}</p>
               </div>
             ))}
           </Card>
           <section>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-semibold">
+              <h2 className="flex items-center gap-2 cast text-xl">
                 {shown && <MuscleThumb {...shown} size="size-11" />}Strength
               </h2>
               <Select
@@ -271,7 +271,7 @@ function Muscles({ ws }: { ws: Workout[] }) {
     <Card className="p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-semibold">Muscle groups</h2>
+          <h2 className="cast text-xl">Muscle groups</h2>
           <p className="text-sm text-ink-2">By main muscle worked. Stronger colour means more.</p>
         </div>
         <Segmented
@@ -369,7 +369,7 @@ function MuscleDetail({
     <section aria-label={cap(muscle)} className="animate-rise rounded-xl border border-line p-3 pl-4">
       <div className="flex items-start justify-between gap-2">
         <div className="pt-0.5">
-          <h3 className="font-semibold">{cap(muscle)}</h3>
+          <h3 className="cast text-xl">{cap(muscle)}</h3>
           <p className="text-sm text-ink-2">
             {ever.lastDay ? `Last trained ${fmtDay(ever.lastDay, today)}` : 'Not trained directly yet'}
           </p>
@@ -386,7 +386,7 @@ function MuscleDetail({
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs text-ink-2">{k}</dt>
-            <dd className="font-semibold tabular-nums">{v}</dd>
+            <dd className="cast text-lg">{v}</dd>
           </div>
         ))}
       </dl>
@@ -430,7 +430,7 @@ function Activity() {
   );
   return (
     <Card className="p-4 sm:p-5">
-      <h2 className="font-semibold">Training days</h2>
+      <h2 className="cast text-xl">Training days</h2>
       <p className="mb-4 text-sm text-ink-2">{plural(days, 'day')} in the last 26 weeks</p>
       <div
         role="img"

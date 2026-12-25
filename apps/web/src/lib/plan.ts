@@ -24,3 +24,15 @@ export function usePlan(): Plan {
     };
   }, [settings, routines, history, today]);
 }
+
+/** Whether today has a planned workout that hasn't been done yet. */
+export function useWorkoutDue(): boolean {
+  const { history, today } = useData();
+  const { cycle, on } = usePlan();
+  if (cycle) return cycle.next.day <= today;
+  const planned = on(today);
+  return (
+    planned !== 'rest' &&
+    planned.some((r) => !history.some((w) => w.localDate === today && w.routineId === r.id))
+  );
+}

@@ -69,7 +69,7 @@ export function IconButton({ label, className, ...p }: ComponentProps<'button'> 
 }
 
 export const Card = ({ className, ...p }: ComponentProps<'section'>) => (
-  <section {...p} className={cx('rounded-xl border border-line bg-surface', className)} />
+  <section {...p} className={cx('rounded-xl bg-surface', className)} />
 );
 
 export function PageHeader({
@@ -85,7 +85,7 @@ export function PageHeader({
     <header className="mb-6">
       {back}
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">{title}</h1>
+        <h1 className="min-w-0 cast text-[1.75rem] break-words uppercase sm:text-4xl">{title}</h1>
         {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
       </div>
     </header>
@@ -94,7 +94,7 @@ export function PageHeader({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="font-semibold">{children}</h2>
+      <h2 className="cast text-xl">{children}</h2>
       {action}
     </div>
   );

@@ -24,7 +24,7 @@ export function ChartCard({ title, note, kind, data, format, name, controls, emp
     <Card className="p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="cast text-xl">{title}</h2>
           {note && <p className="text-sm text-ink-2">{note}</p>}
         </div>
         <div className="flex max-w-full items-center gap-2">

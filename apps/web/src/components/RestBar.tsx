@@ -39,7 +39,7 @@ export function RestBar() {
       </div>
       <div className="flex items-center gap-1 p-2 pl-4">
         <div className="min-w-0 flex-1">
-          <div className="text-xl leading-tight font-semibold">
+          <div className="cast text-2xl">
             <RestCountdown />
           </div>
           <div className="truncate text-xs text-ink-2">Rest after {r.label}</div>

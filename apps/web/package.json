@@ -13,6 +13,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/saira-semi-condensed": "^6.0.0",
     "@perstiva/core": "^0.1.0",
     "@supabase/auth-js": "^2.121.0",
     "dexie": "^4.4.7",

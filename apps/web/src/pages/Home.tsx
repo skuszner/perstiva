@@ -22,6 +22,7 @@ import { ElapsedTime } from '../components/ElapsedTime';
 import { AchievementBadge, RankEmblem } from '../components/Emblems';
 import { GuestNotice } from '../components/GuestNotice';
 import { RankWarning } from '../components/RankDecay';
+import { BigPlate, Disc } from '../components/Plates';
 import { RankProgress } from '../components/RankProgress';
 import { RecordList } from '../components/RecordList';
 import { DayMap, WorkedThumb } from '../components/MuscleMap';
@@ -77,13 +78,11 @@ export function Home() {
               <dl className="grid grid-cols-2 gap-4">
                 <div>
                   <dt className="text-sm text-ink-2">Workouts</dt>
-                  <dd className="text-2xl font-semibold tracking-tight">
-                    {all.workouts.toLocaleString('en')}
-                  </dd>
+                  <dd className="cast text-3xl">{all.workouts.toLocaleString('en')}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-ink-2">Total volume</dt>
-                  <dd className="text-2xl font-semibold tracking-tight">
+                  <dd className="cast text-3xl">
                     {formatVolume(all.volumeKg, settings.unit)}{' '}
                     <span className="text-base font-medium text-ink-2">{settings.unit}</span>
                   </dd>
@@ -124,11 +123,11 @@ function StartPanel() {
 
   if (active)
     return (
-      <Card className="border-accent/50 p-4 sm:p-5">
+      <Card data-theme="dark" className="hero p-4 sm:p-5">
         <p className="text-sm text-ink-2">
           {active.pausedAt ? 'Paused' : 'In progress'} · <ElapsedTime workout={active} />
         </p>
-        <h2 className="mt-0.5 mb-4 text-xl font-semibold tracking-tight">{active.name}</h2>
+        <h2 className="mt-1 mb-4 cast text-4xl leading-none break-words uppercase">{active.name}</h2>
         <ButtonLink to="/workout" variant="primary" size="lg" className="w-full sm:w-auto">
           Continue workout
         </ButtonLink>
@@ -137,8 +136,8 @@ function StartPanel() {
 
   if (!routines.length)
     return (
-      <Card className="p-4 sm:p-5">
-        <h2 className="text-xl font-semibold tracking-tight">
+      <Card data-theme="dark" className="hero p-4 sm:p-5">
+        <h2 className="cast text-3xl uppercase">
           {history.length ? 'Build a routine' : 'Start with a routine'}
         </h2>
         <p className="mt-1 mb-4 max-w-prose text-ink-2">
@@ -201,8 +200,8 @@ function StartPanel() {
       : `${cycle.from > today ? 'Done for today' : 'Rest day'}. Next is ${wait === 1 ? 'tomorrow' : fmtDay(cycle.next.day)}`;
 
   return (
-    <Card className="plate-rings p-4 sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-4">
+    <Card data-theme="dark" className="hero p-4 sm:p-5">
+      <div className="mb-5 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-ink-2">
             {status ??
@@ -212,8 +211,10 @@ function StartPanel() {
                   ? `Last done ${fmtDay(last, today).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}`
                   : 'Ready when you are')}
           </p>
-          <h2 className="mt-0.5 text-xl font-semibold tracking-tight break-words">{next.name}</h2>
-          <p className="mt-1 text-sm text-ink-2">
+          <h2 className="mt-1.5 cast text-[2.5rem] leading-[0.95] break-words uppercase sm:text-5xl">
+            {next.name}
+          </h2>
+          <p className="mt-2 text-sm text-ink-2">
             {plural(next.exercises.length, 'exercise')} ·{' '}
             {plural(
               next.exercises.reduce((t, e) => t + e.targetSets, 0),
@@ -221,11 +222,14 @@ function StartPanel() {
             )}
           </p>
         </div>
-        <DayMap worked={musclesPlanned(next.exercises, exerciseById)} verb="Trains" size="h-28" />
+        <div className="relative shrink-0 sm:mr-10 sm:py-4">
+          <BigPlate className="absolute top-1/2 left-1/2 -z-10 size-60 max-w-none -translate-1/2 sm:size-72" />
+          <DayMap worked={musclesPlanned(next.exercises, exerciseById)} verb="Trains" size="h-28 sm:h-34" />
+        </div>
       </div>
       <div className="flex flex-wrap gap-x-2 gap-y-3.5">
         <Button
-          variant={wait ? 'secondary' : 'primary'}
+          variant="primary"
           size="lg"
           className="flex-1 sm:flex-none"
           onClick={() => start(next).catch(toastError)}
@@ -282,23 +286,28 @@ function StandingCard() {
       <RankWarning className="mt-4" />
       <div className="mt-4 border-t border-line pt-4">
         {streak.thisWeek.target ? (
-          <p className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Flame className={cx('size-5', streak.current ? 'text-brass' : 'text-ink-3')} aria-hidden />
-            <span>
+            <p className="min-w-0 flex-1">
               <span className="font-semibold">{plural(streak.current, 'week')}</span>{' '}
               <span className="text-ink-2">
                 {streak.current ? 'in a row on target' : 'yet. Hit this week’s target to start a streak'}
               </span>
               <span className="block text-sm text-ink-2">
                 {streak.thisWeek.days} of {plural(streak.thisWeek.target, 'day')} this week
-                {streak.thisWeek.status === 'met'
-                  ? ' · target met'
-                  : streak.thisWeek.status === 'rest'
-                    ? ' · rest week'
-                    : ''}
+                {streak.thisWeek.status === 'rest' && ' · rest week'}
               </span>
+            </p>
+            <span aria-hidden className="flex gap-1 self-center">
+              {Array.from({ length: streak.thisWeek.target }, (_, i) => (
+                <Disc
+                  key={i}
+                  on={i < streak.thisWeek.days}
+                  className={streak.thisWeek.target! > 4 ? 'size-4' : 'size-6'}
+                />
+              ))}
             </span>
-          </p>
+          </div>
         ) : (
           <p className="text-sm text-ink-2">
             Want to keep a streak? <TextLink to="/routines">Set up a repeating cycle</TextLink>, or{' '}

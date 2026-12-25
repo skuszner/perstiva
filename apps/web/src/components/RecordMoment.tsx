@@ -68,7 +68,7 @@ export function RecordMoment({
         <span className="text-sm">
           {reps ? from : formatWeight(r.previous, unit, r.kind === 'e1rm' ? 1 : 2)} →{' '}
         </span>
-        <span className="text-lg font-bold min-[26rem]:text-xl">{n >= to ? final : n.toFixed(places)}</span>
+        <span className="cast text-xl min-[26rem]:text-2xl">{n >= to ? final : n.toFixed(places)}</span>
         <span className="text-sm"> {reps ? 'reps' : unit}</span>
       </span>
     </span>

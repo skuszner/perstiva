@@ -14,7 +14,7 @@ const Shell = ({ title, children, footer }: { title: string; children: ReactNode
     <Link to="/" aria-label="Perstiva home" className="mb-6 self-start text-accent">
       <Mark className="h-9" />
     </Link>
-    <h1 className="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>
+    <h1 className="mb-6 cast text-3xl uppercase">{title}</h1>
     {children}
     {footer && <p className="mt-6 text-sm text-ink-2">{footer}</p>}
   </main>

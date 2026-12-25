@@ -57,7 +57,7 @@ export function Routines() {
                 <Card className="flex h-full flex-col p-4 sm:p-5">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <h2 className="font-semibold break-words">{r.name}</h2>
+                      <h2 className="cast text-xl break-words">{r.name}</h2>
                       <p className="text-sm text-ink-2">
                         {plural(r.exercises.length, 'exercise')} ·{' '}
                         {plural(

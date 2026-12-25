@@ -44,7 +44,7 @@ export function MonthCalendar() {
     <>
       <div className="-mt-1.5 mb-2 flex items-center">
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold" aria-live="polite">
+          <h2 className="cast text-xl" aria-live="polite">
             {fmtMonth(month, true)}
           </h2>
           <p className="text-sm text-ink-2">{plural(byDay.size, 'training day')}</p>

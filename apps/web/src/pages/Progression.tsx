@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Check, Flame, Minus, Moon } from 'lucide-react';
+import { Flame, Minus, Moon } from 'lucide-react';
 import {
   ACHIEVEMENTS,
   PROGRESSION,
@@ -17,6 +17,7 @@ import { saveSettings, useData } from '../lib/data';
 import { fmtDay, fmtShort, plural } from '../lib/format';
 import { AchievementBadge, RARITY_LABEL, RankEmblem, TIER_COLOR } from '../components/Emblems';
 import { RankWarning } from '../components/RankDecay';
+import { Barbell, Disc } from '../components/Plates';
 import { RankProgress } from '../components/RankProgress';
 import { XP_LABEL } from '../components/RewardSummary';
 import { TargetPicker } from '../components/TargetPicker';
@@ -39,8 +40,8 @@ export function Progression() {
             <div className="flex items-center gap-5">
               <RankEmblem rank={rank} className="size-20 sm:size-24" />
               <div className="min-w-0 flex-1">
-                <p className="text-2xl font-semibold tracking-tight">{rank.name}</p>
-                <RankProgress rank={rank} />
+                <p className="cast text-3xl">{rank.name}</p>
+                <RankProgress rank={rank} plates={7} />
               </div>
             </div>
             <RankWarning className="mt-4" />
@@ -81,7 +82,7 @@ export function Progression() {
             >
               Level {level.level}
             </SectionTitle>
-            <Progress value={level.progress} label={`Progress to level ${level.level + 1}`} />
+            <Barbell value={level.progress} label={`Progress to level ${level.level + 1}`} plates={10} />
             <p className="mt-2 text-sm text-ink-2 tabular-nums">
               {level.into} of {level.needed} XP to level {level.level + 1}
             </p>
@@ -132,12 +133,12 @@ export function Progression() {
   );
 }
 
-const WEEK: Record<WeekSummary['status'], { text: string; cls: string }> = {
-  met: { text: 'Target met', cls: 'bg-accent text-accent-ink' },
-  missed: { text: 'Below target', cls: 'bg-raised text-ink-3' },
-  rest: { text: 'Rest week', cls: 'border border-dashed border-ink-3 text-ink-2' },
-  open: { text: 'In progress', cls: 'border-2 border-accent text-ink' },
-  none: { text: 'No target', cls: 'bg-raised text-ink-3' },
+const WEEK: Record<WeekSummary['status'], string> = {
+  met: 'Target met',
+  missed: 'Below target',
+  rest: 'Rest week',
+  open: 'In progress',
+  none: 'No target',
 };
 
 function Streak() {
@@ -169,37 +170,38 @@ function Streak() {
       <SectionTitle>Weekly streak</SectionTitle>
       <div className="mb-4 flex gap-8">
         <div>
-          <p className="flex items-center gap-1.5 text-2xl font-semibold">
+          <p className="flex items-center gap-1.5 cast text-3xl">
             <Flame className={cx('size-5', streak.current ? 'text-brass' : 'text-ink-3')} aria-hidden />
             {streak.current}
           </p>
           <p className="text-sm text-ink-2">Current</p>
         </div>
         <div>
-          <p className="text-2xl font-semibold">{streak.longest}</p>
+          <p className="cast text-3xl">{streak.longest}</p>
           <p className="text-sm text-ink-2">Longest</p>
         </div>
       </div>
       <ol className="mb-5 grid grid-cols-6 gap-1.5 sm:grid-cols-12 lg:grid-cols-6">
         {weeks.map((w) => {
-          const s = WEEK[w.status];
-          const text = `Week of ${fmtShort(w.week)}: ${plural(w.days, 'day')}${w.target ? ` of ${w.target}` : ''}. ${s.text}`;
+          const text = `Week of ${fmtShort(w.week)}: ${plural(w.days, 'day')}${w.target ? ` of ${w.target}` : ''}. ${WEEK[w.status]}`;
           return (
-            <li
-              key={w.week}
-              title={text}
-              aria-label={text}
-              className={cx('grid h-9 place-items-center rounded-lg text-sm font-medium', s.cls)}
-            >
-              {w.status === 'met' ? (
-                <Check className="size-4" strokeWidth={3} />
-              ) : w.status === 'rest' ? (
-                <Moon className="size-4" />
-              ) : w.status === 'none' && !w.days ? (
-                <Minus className="size-4" />
-              ) : (
-                w.days
-              )}
+            <li key={w.week} title={text} aria-label={text} className="grid place-items-center">
+              <Disc
+                on={w.status === 'met'}
+                dashed={w.status === 'rest'}
+                className={cx(
+                  'size-10 text-sm font-medium',
+                  w.status === 'open' && 'text-ink ring-2 ring-accent',
+                )}
+              >
+                {w.status === 'met' ? undefined : w.status === 'rest' ? (
+                  <Moon className="size-4" />
+                ) : w.status === 'none' && !w.days ? (
+                  <Minus className="size-4" />
+                ) : (
+                  w.days
+                )}
+              </Disc>
             </li>
           );
         })}

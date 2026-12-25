@@ -351,7 +351,7 @@ export function HistoryDetail() {
       </Card>
       {own.length > 0 && (
         <Card className="mb-4 bg-brass-soft p-4 sm:p-5">
-          <h2 className="mb-2 font-semibold text-brass">{plural(own.length, 'record')} in this workout</h2>
+          <h2 className="mb-2 cast text-xl text-brass">{plural(own.length, 'record')} in this workout</h2>
           <ul className="space-y-1">
             {own.map((r) => (
               <li key={r.id} className="flex flex-wrap justify-between gap-x-4">
@@ -414,7 +414,7 @@ export function HistoryDetail() {
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="px-2">
     <p className="text-sm text-ink-2">{label}</p>
-    <p className="text-lg font-semibold">{value}</p>
+    <p className="cast text-2xl">{value}</p>
   </div>
 );
 

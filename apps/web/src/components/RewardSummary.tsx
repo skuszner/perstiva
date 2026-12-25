@@ -60,7 +60,7 @@ function RankUp({ rank }: { rank: RewardSummaryData['rank'] }) {
             </span>
           </span>
           <span
-            className="animate-rise self-center text-lg font-semibold whitespace-nowrap"
+            className="animate-rise self-center cast text-2xl whitespace-nowrap"
             style={{ animationDelay: '600ms' }}
           >
             {rank.name}
@@ -93,7 +93,7 @@ export function RewardSummary({ data: { xp, unlocks, level, rank } }: { data: Re
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{levelledUp ? `You reached level ${level.after}` : `+${total} XP`}</p>
+          <p className="cast text-2xl">{levelledUp ? `You reached level ${level.after}` : `+${total} XP`}</p>
           <RankProgress rank={rank} />
           <p className="mt-1 text-sm text-ink-2">
             {lines.map((l) => `${XP_LABEL[l.kind]} +${l.amount}`).join(' · ')}
