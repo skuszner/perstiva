@@ -21,7 +21,7 @@ const StartIcon = () => (
 const LENGTH = 2 * Math.PI * 29;
 
 /** Runs clockwise from the top. */
-const Ring = ({ value, brass }: { value: number; brass?: boolean }) => (
+const Ring = ({ value }: { value: number }) => (
   <svg
     viewBox="0 0 62 62"
     className="absolute -inset-[5px] -rotate-90"
@@ -34,31 +34,27 @@ const Ring = ({ value, brass }: { value: number; brass?: boolean }) => (
       cx="31"
       cy="31"
       r="29"
-      stroke={brass ? 'var(--gold)' : 'var(--accent)'}
+      stroke="var(--gold)"
       strokeLinecap="round"
       strokeDasharray={LENGTH}
       strokeDashoffset={LENGTH * (1 - value)}
-      className={cx(
-        'transition-[stroke-dashoffset,opacity]',
-        brass ? 'duration-300 ease-linear' : 'duration-500',
-      )}
+      className="transition-[stroke-dashoffset,opacity] duration-300 ease-linear"
       opacity={value > 0.005 ? 1 : 0}
     />
   </svg>
 );
 function RestRing({ rest: r }: { rest: Rest }) {
   const now = useNow(250);
-  return <Ring brass value={Math.max(0, Math.min(1, (r.endsAt - now) / (r.totalSec * 1000)))} />;
+  return <Ring value={Math.max(0, Math.min(1, (r.endsAt - now) / (r.totalSec * 1000)))} />;
 }
 
 /**
- * The plate in the middle of the bottom bar. Its ring counts down a rest, and otherwise fills as sets are
- * ticked off. With nothing under way, it ripples on days that have a workout waiting.
+ * The plate in the middle of the bottom bar. Its ring counts down a rest, and nothing else, so it can't be
+ * misread. With nothing under way, it ripples on days that have a workout waiting.
  */
 export function StartDisc({ active, due }: { active?: Workout; due?: boolean }) {
   const resting = rest.use();
-  const sets = active?.exercises.flatMap((e) => e.sets) ?? [];
-  const done = sets.filter((s) => s.done).length;
+  const done = active?.exercises.flatMap((e) => e.sets).filter((s) => s.done).length;
   let icon: ReactNode = <StartIcon />;
   if (active) icon = active.pausedAt ? <Pause /> : <Dumbbell />;
   return (
@@ -69,11 +65,7 @@ export function StartDisc({ active, due }: { active?: Workout; due?: boolean }) 
           <span className="absolute inset-0 rounded-full bg-accent opacity-0 [animation-delay:0.5s] motion-safe:animate-ripple" />
         </>
       )}
-      {active && resting ? (
-        <RestRing rest={resting} />
-      ) : (
-        <Ring value={active && sets.length ? done / sets.length : 0} />
-      )}
+      {active && resting ? <RestRing rest={resting} /> : <Ring value={0} />}
       {/* The key replays the bounce when a workout starts, each set is ticked, and a rest ends. */}
       <span
         key={active ? `${done}${resting ? 'r' : ''}` : 'start'}
