@@ -35,10 +35,23 @@ export function adjustRest(deltaSec: number): void {
 }
 export const stopRest = (): void => set(null);
 
+/** After this long, a beep no longer tells you anything. */
+const LATE_MS = 3000;
+
 export function finishRest(): void {
+  const endedAt = rest.get()?.endsAt ?? 0;
   set(null);
+  const timely = () => !rest.get() && Date.now() - endedAt < LATE_MS;
+  if (!timely()) return;
   navigator.vibrate?.([200, 100, 200]);
-  if (!audio) return;
+  // Phones switch sound off in the background, and notes added then would play at the next set instead.
+  void audio?.resume().then(
+    () => timely() && beep(),
+    () => {},
+  );
+}
+function beep(): void {
+  if (audio?.state !== 'running') return;
   for (const [i, freq] of [660, 880].entries()) {
     const at = audio.currentTime + i * 0.18;
     const osc = audio.createOscillator();

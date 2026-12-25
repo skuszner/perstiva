@@ -352,3 +352,63 @@ test('moves between tabs during a workout without losing your place', async ({ p
   await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
 });
+
+test('beeps when a rest ends, never later when the next set is ticked', async ({ page }) => {
+  // Stands in for a phone's sound: while it's switched off, notes wait and then play once it's back on.
+  await page.addInitScript(() => {
+    const phone = { on: true, heard: 0, waiting: 0, resumed: [] as (() => void)[] };
+    class FakeAudio {
+      currentTime = 0;
+      destination = {};
+      get state() {
+        return phone.on ? 'running' : 'suspended';
+      }
+      resume() {
+        return new Promise<void>((done) => (phone.on ? done() : phone.resumed.push(done)));
+      }
+      createGain() {
+        return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+      }
+      createOscillator() {
+        const start = () => void (phone.on ? phone.heard++ : phone.waiting++);
+        return { frequency: {}, connect: (next: unknown) => next, start, stop() {} };
+      }
+    }
+    Object.assign(window, { phone, AudioContext: FakeAudio });
+  });
+  const heard = () => page.evaluate(() => (window as any).phone.heard as number);
+  const setSound = (on: boolean) =>
+    page.evaluate((on) => {
+      const { phone } = window as any;
+      phone.on = on;
+      if (!on) return;
+      phone.heard += phone.waiting;
+      phone.waiting = 0;
+      for (const done of phone.resumed.splice(0)) done();
+    }, on);
+  const timer = page.getByRole('timer');
+  await page.clock.install();
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await expect(timer).toBeVisible();
+  await page.clock.runFor('10:00');
+  await expect(timer).toBeHidden();
+  expect(await heard()).toBe(2);
+
+  // The phone has switched the sound off by the time this rest ends.
+  await logSet(page, 'Bench Press', 2, '80', '8');
+  await setSound(false);
+  await page.clock.runFor('10:00');
+  await expect(timer).toBeHidden();
+  await logSet(page, 'Bench Press', 3, '80', '8');
+  await setSound(true);
+  await expect(timer).toBeVisible();
+  expect(await heard()).toBe(2);
+
+  // The whole app was asleep when this one ended.
+  await page.clock.fastForward('10:00');
+  await expect(timer).toBeHidden();
+  expect(await heard()).toBe(2);
+});
