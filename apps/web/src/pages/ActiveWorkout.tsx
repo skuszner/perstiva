@@ -338,7 +338,7 @@ function Logger({ workout: w }: { workout: Workout }) {
         </Button>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl px-3 pb-[calc(env(safe-area-inset-bottom)+92px)] md:left-60 md:pb-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl pr-[calc(env(safe-area-inset-right)+12px)] pb-[calc(env(safe-area-inset-bottom)+92px)] pl-[calc(env(safe-area-inset-left)+12px)] wide:left-60 wide:pb-3">
         <RestBar />
       </div>
 

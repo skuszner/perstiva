@@ -321,9 +321,24 @@ export function Menu({
   label?: string;
   align?: 'start' | 'end';
 }) {
+  const [open, setOpen] = useState(false);
+  /** What lifting the finger should do. Null when it's a mouse, which Radix handles. */
+  const tap = useRef<'open' | 'close' | null>(null);
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+    <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
+      {/* Menus normally open the moment they're pressed. With a finger that could be the start of a scroll, so wait for a tap. */}
+      <DropdownMenu.Trigger
+        asChild
+        onPointerDown={(e) => {
+          tap.current = e.pointerType === 'mouse' ? null : open ? 'close' : 'open';
+          if (tap.current) e.preventDefault();
+        }}
+        onClick={() => {
+          if (tap.current) setOpen(tap.current === 'open');
+        }}
+      >
+        {trigger}
+      </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align={align}

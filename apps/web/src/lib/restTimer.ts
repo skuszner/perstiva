@@ -4,6 +4,8 @@ import { createStore, local } from './store';
 export interface Rest {
   endsAt: number;
   totalSec: number;
+  /** Missing on a rest saved by an older version. */
+  startedAt?: number;
   label: string;
 }
 
@@ -24,7 +26,8 @@ export function startRest(sec: number, label: string): void {
   } catch {
     audio = null;
   }
-  set({ endsAt: Date.now() + sec * 1000, totalSec: sec, label });
+  const startedAt = Date.now();
+  set({ startedAt, endsAt: startedAt + sec * 1000, totalSec: sec, label });
 }
 export function adjustRest(deltaSec: number): void {
   const r = rest.get();

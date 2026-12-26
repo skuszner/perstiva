@@ -144,13 +144,22 @@ function Loaded({ db, children, fallback }: { db: PerstivaDb; children: ReactNod
   return data ? <DataContext value={data}>{children}</DataContext> : fallback;
 }
 
+/** The last answer, shown while a newly opened page looks it up again, so the page doesn't blink. */
+let lastActive: { db: PerstivaDb; workout: Workout | null } | undefined;
+
 /** The workout in progress: `undefined` while loading, `null` when there isn't one. */
 export function useActiveWorkout(): Workout | null | undefined {
   const { db } = useData();
-  return useLiveQuery(async () => {
-    const all = await db.workouts.where('status').equals('active').toArray();
-    return all.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
-  }, [db]);
+  return useLiveQuery(
+    async () => {
+      const all = await db.workouts.where('status').equals('active').toArray();
+      const workout = all.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
+      lastActive = { db, workout };
+      return workout;
+    },
+    [db],
+    (lastActive?.db === db && lastActive.workout) || undefined,
+  );
 }
 
 export const improvements = (records: PersonalRecord[]): PersonalRecord[] =>

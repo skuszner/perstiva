@@ -41,25 +41,28 @@ export function Layout() {
   const { pathname } = useLocation();
   const logging = pathname === '/workout';
   return (
-    <div className="md:pl-60">
+    <div className="pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] wide:pl-60">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-bg"
       >
         Skip to content
       </a>
+      {/* Before the page, so a page that keeps its own place gets the last word. */}
+      <ScrollRestoration />
       <Sidebar />
       <main
         id="main"
         className={cx(
           'mx-auto max-w-6xl px-4 sm:px-6',
-          logging ? 'min-h-dvh pb-24 md:pb-0' : 'pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-40 md:py-8',
+          logging
+            ? 'min-h-dvh pb-24 wide:pb-0'
+            : 'pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-40 wide:py-8',
         )}
       >
         <Outlet />
       </main>
       <MobileBar />
-      <ScrollRestoration />
     </div>
   );
 }
@@ -75,7 +78,7 @@ function Sidebar() {
   const { open, menu } = useStartMenu();
   const { install, steps } = useInstall();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface p-4 md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface p-4 wide:flex">
       <Link to="/" className="mb-6 self-start rounded px-2 pt-1">
         <Wordmark />
       </Link>
@@ -166,8 +169,11 @@ function MobileBar() {
     </NavLink>
   );
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      <nav aria-label="Main" className="flex">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-2xl pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+      >
         {link(NAV[0]!)}
         {link(NAV[1]!)}
         {active ? (

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Check, Flame, MoreHorizontal, Plus, Trash2, TrendingDown, Zap } from 'lucide-react';
+import { Check, ChevronDown, Flame, MoreHorizontal, Plus, Trash2, TrendingDown, Zap } from 'lucide-react';
 import {
   LIMITS,
   SET_TYPES,
@@ -259,11 +259,12 @@ function SetRow({
             type="button"
             aria-label={`${name}: ${SET_TYPE_LABEL[s.type]}. Change type or remove`}
             className={cx(
-              'h-11 rounded-lg text-sm font-semibold hover:bg-raised [&>svg]:mx-auto [&>svg]:size-4',
+              'flex h-9 items-center justify-center gap-0.5 rounded-lg border border-line text-sm font-semibold transition-colors hover:bg-raised [&>svg:first-child:not(:last-child)]:size-4',
               s.type === 'normal' ? 'text-ink-2' : 'text-brass',
             )}
           >
             {s.type === 'normal' ? number : TYPE_ICON[s.type]}
+            <ChevronDown className="size-3 shrink-0" aria-hidden />
           </button>
         }
         items={[

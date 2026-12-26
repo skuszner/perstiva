@@ -2,6 +2,8 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource/saira-semi-condensed/latin-700.css';
 
+/* Room for the sidebar. Needs height too, or a phone turned sideways would get the desktop layout. */
+@custom-variant wide (@media (width >= 48rem) and (height >= 32rem));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
