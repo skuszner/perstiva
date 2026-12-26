@@ -69,7 +69,7 @@ export function Home() {
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <StandingCard />
           {history.length > 0 && (
-            <Card className="p-4 sm:p-5">
+            <section className="border-y border-line py-5">
               <dl className="grid grid-cols-2 gap-4">
                 <div>
                   <dt className="text-sm text-ink-2">Workouts</dt>
@@ -84,7 +84,7 @@ export function Home() {
                 </div>
               </dl>
               <FrequencyBars />
-            </Card>
+            </section>
           )}
           {recent.length > 0 && (
             <Card className="overflow-hidden">

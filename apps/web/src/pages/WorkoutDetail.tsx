@@ -105,14 +105,14 @@ export function WorkoutDetail() {
         {fmtDay(w.localDate)}, {fmtTime(w.startedAt)}
       </p>
       {rewards && <RewardSummary data={rewards} />}
-      <Card className="mb-4 grid grid-cols-3 divide-x divide-line py-4 text-center">
+      <div className="mb-5 grid grid-cols-3 gap-4 border-y border-line py-4">
         <Stat label="Duration" value={fmtDuration(w.durationSec ?? 0)} />
         <Stat label="Working sets" value={String(workingSets(w))} />
         <Stat
           label="Volume"
           value={volume ? `${formatVolume(volume, settings.unit)} ${settings.unit}` : '–'}
         />
-      </Card>
+      </div>
       <Card className="mb-4 flex items-center gap-4 p-4 sm:gap-8 sm:p-5">
         <DayMap worked={worked} />
         <div className="min-w-0 flex-1">
@@ -251,7 +251,7 @@ function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: ()
 }
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className="px-2">
+  <div>
     <p className="text-sm text-ink-2">{label}</p>
     <p className="cast text-2xl">{value}</p>
   </div>

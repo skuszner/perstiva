@@ -151,7 +151,7 @@ export function Analytics() {
         </Card>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-5 sm:grid-cols-4">
             {[
               ['Workouts', String(sum.workouts)],
               ['Volume', `${formatVolume(sum.volumeKg, unit)} ${unit}`],
@@ -160,10 +160,10 @@ export function Analytics() {
             ].map(([k, v]) => (
               <div key={k}>
                 <p className="text-sm text-ink-2">{k}</p>
-                <p className="cast text-2xl">{v}</p>
+                <p className="cast text-3xl">{v}</p>
               </div>
             ))}
-          </Card>
+          </div>
           <section>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 cast text-xl">
@@ -272,7 +272,7 @@ function Muscles({ ws }: { ws: Workout[] }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="cast text-xl">Muscle groups</h2>
-          <p className="text-sm text-ink-2">By main muscle worked. Stronger colour means more.</p>
+          <p className="text-sm text-ink-2">Stronger colour means more work</p>
         </div>
         <Segmented
           label="Measure"

@@ -8,7 +8,6 @@ import {
   canRest,
   evaluateProgression,
   localDay,
-  rankAt,
   weekOf,
   type AchievementGroup,
   type WeekSummary,
@@ -16,7 +15,7 @@ import {
 import { useData } from '../lib/data';
 import { updateSettings } from '../lib/db';
 import { fmtDay, fmtShort, plural } from '../lib/format';
-import { AchievementBadge, RARITY_LABEL, RankEmblem, TIER_COLOR } from '../components/Emblems';
+import { AchievementBadge, RARITY_LABEL, RankEmblem, TIER_COLOR, TierEmblem } from '../components/Emblems';
 import { RankWarning } from '../components/RankDecay';
 import { Barbell, Disc } from '../components/Plates';
 import { RankProgress } from '../components/RankProgress';
@@ -57,20 +56,14 @@ export function Progression() {
                       reached ? 'text-ink' : 'text-ink-3',
                     )}
                   >
-                    <RankEmblem
-                      rank={
-                        Math.floor(rank.index / 3) === i ? rank : rankAt(PROGRESSION.rank.thresholds[i * 3]!)
-                      }
-                      className={cx('size-9', !reached && 'opacity-35 grayscale')}
-                    />
+                    <TierEmblem tier={t} className={cx('size-9', !reached && 'opacity-35 grayscale')} />
                     {t}
                   </li>
                 );
               })}
             </ol>
             <p className="mt-4 text-sm text-ink-2">
-              Miss one week and your rank holds. Miss two in a row and it slips a little each week until
-              you’re back. Planned rest weeks are safe, and your level never drops.
+              Rank slips after two missed weeks in a row. Rest weeks are safe.
             </p>
           </Card>
           <Card className="p-4 sm:p-6">
@@ -210,14 +203,14 @@ function Streak() {
       <TargetPicker value={streak.thisWeek.target} />
       <p className="mt-2 text-sm text-ink-2">
         {streak.thisWeek.target
-          ? 'Reach this many in a Monday to Sunday week and your streak grows. Extra days are fine. Tap your number again to turn it off.'
+          ? 'Counted Monday to Sunday. Tap your number again to turn it off.'
           : 'Optional. Setting up a repeating cycle on the Routines page picks this for you.'}
       </p>
       {restable.length > 0 && (
         <div className="mt-4 border-t border-line pt-4">
           <p className="text-sm text-ink-2">
-            Deload, holiday or ill? A rest week keeps your streak and rank safe. Up to{' '}
-            {PROGRESSION.rest.maxWeeks} in any {PROGRESSION.rest.windowWeeks} weeks.
+            A rest week keeps your streak and rank safe. Up to {PROGRESSION.rest.maxWeeks} in any{' '}
+            {PROGRESSION.rest.windowWeeks} weeks.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {restable.map(({ week, label }) => {

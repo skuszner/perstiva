@@ -16,7 +16,7 @@ export function GuestNotice() {
       <div>
         <p className="font-medium">Your training is saved in this browser only</p>
         <p className="mt-0.5 text-sm text-ink-2">
-          Clearing browser data erases it, and some browsers do that on their own after a few weeks unused.{' '}
+          Your browser can erase it, sometimes without asking.{' '}
           {accountsAvailable
             ? 'A free account keeps a copy and syncs your devices.'
             : 'Export a backup from Settings now and then.'}

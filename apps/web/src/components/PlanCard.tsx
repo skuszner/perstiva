@@ -17,7 +17,7 @@ import { updateSettings } from '../lib/db';
 import { DAY_NAMES, plural } from '../lib/format';
 import { usePlan } from '../lib/plan';
 import { settleProgression } from '../lib/progression';
-import { Button, Card, Dialog, IconButton, SectionTitle, cx } from '../ui';
+import { Button, Dialog, IconButton, SectionTitle, cx } from '../ui';
 import { toast, toastError } from '../ui/toast';
 import { WorkedThumb } from './MuscleMap';
 import { SortableList } from './SortableList';
@@ -55,7 +55,7 @@ export function PlanCard() {
   const weekdays = !cycle && routines.some((r) => r.days.length);
 
   return (
-    <Card className="mb-4 p-4 sm:p-5">
+    <section className="mb-6 border-y border-line py-4">
       <SectionTitle
         action={
           <Button size="sm" onClick={() => setEditing(true)}>
@@ -68,9 +68,7 @@ export function PlanCard() {
       {cycle ? (
         <>
           <CycleStrip cycle={cycle} />
-          <p className="mt-3 max-w-prose text-sm text-ink-2">
-            Repeats in this order, whatever day of the week it is. Miss a day and it waits for you.
-          </p>
+          <p className="mt-3 max-w-prose text-sm text-ink-2">Miss a day and it waits for you.</p>
         </>
       ) : weekdays ? (
         <ol className="grid gap-x-4 sm:grid-cols-7 sm:gap-2">
@@ -101,12 +99,11 @@ export function PlanCard() {
         </ol>
       ) : (
         <p className="max-w-prose text-sm text-ink-2">
-          Put your routines in a repeating order, such as push, pull, legs, rest, and your calendar shows
-          what’s next. Training on set weekdays? Choose them when you edit a routine.
+          Repeat your routines in order, or edit a routine to give it fixed weekdays.
         </p>
       )}
       {editing && <CycleEditor onClose={() => setEditing(false)} />}
-    </Card>
+    </section>
   );
 }
 
