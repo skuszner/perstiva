@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test } from '@playwright/test';
 import { addDays, localDay, newId } from '../packages/core/src';
-import { addTemplate, finishWorkout, importBackup, importSample, logSet } from './helpers';
+import { addPlan, finishWorkout, importBackup, importSample, logSet } from './helpers';
 import { sampleBackup } from './seed';
 
 /** The sample data with no weekdays set, so the home page offers Push Day whatever day the test runs. */
@@ -11,8 +11,8 @@ function unscheduledBackup() {
 }
 
 test('logs a workout as a guest, surviving refreshes and pauses', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await expect(page.getByRole('timer')).toContainText('Rest after Bench Press');
   // Typed but not ticked: must survive too.
@@ -28,17 +28,17 @@ test('logs a workout as a guest, surviving refreshes and pauses', async ({ page 
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
 
   await page.getByRole('button', { name: 'Finish' }).click();
-  await expect(page.getByText('14 sets aren’t ticked off')).toBeVisible();
+  await expect(page.getByText('15 sets aren’t ticked off')).toBeVisible();
   await page.getByRole('button', { name: 'Save workout' }).dblclick();
   await expect(page.getByText('First mark')).toBeVisible();
   await expect(page.getByText('640 kg').first()).toBeVisible();
   await page.goto('history');
-  await expect(page.getByRole('heading', { name: 'Push Day' })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Upper Body' })).toHaveCount(1);
 });
 
 test('suggests last time’s numbers, logs them in one tap, and spots a record', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  const start = page.getByRole('button', { name: 'Start Push Day' });
+  await addPlan(page, 'Full Body', 'Full Body');
+  const start = page.getByRole('button', { name: 'Start Full Body' });
   await start.click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await finishWorkout(page);
@@ -57,8 +57,8 @@ test('suggests last time’s numbers, logs them in one tap, and spots a record',
 });
 
 test('won’t tick a set it knows nothing about, or save an empty workout', async ({ page }) => {
-  await addTemplate(page, 'Leg Day');
-  await page.getByRole('button', { name: 'Start Leg Day' }).click();
+  await addPlan(page, 'Full Body', 'Full Body');
+  await page.getByRole('button', { name: 'Start Full Body' }).click();
   const squat = page.getByRole('region', { name: 'Back Squat' });
   await squat.getByRole('checkbox', { name: 'Set 1 done' }).click();
   await expect(squat.getByRole('checkbox', { name: 'Set 1 done' })).not.toBeChecked();
@@ -66,7 +66,7 @@ test('won’t tick a set it knows nothing about, or save an empty workout', asyn
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByText('Nothing logged yet')).toBeVisible();
   await page.getByRole('button', { name: 'Discard workout' }).click();
-  await expect(page.getByRole('button', { name: 'Start Leg Day' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Full Body' })).toBeVisible();
 });
 
 test('keeps history intact when the routine and exercise behind it change', async ({ page }) => {
@@ -103,18 +103,18 @@ test('keeps history intact when the routine and exercise behind it change', asyn
 });
 
 test('edits, reorders and manages a workout in progress', async ({ page }) => {
-  await addTemplate(page, 'Pull Day');
-  await page.getByRole('button', { name: 'Start Pull Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   const names = page.locator('main section h2');
-  await expect(names.first()).toHaveText('Barbell Row');
-  await page.getByRole('button', { name: 'Options for Barbell Row' }).click();
+  await expect(names.first()).toHaveText('Bench Press');
+  await page.getByRole('button', { name: 'Options for Bench Press' }).click();
   await page.getByRole('menuitem', { name: 'Move down' }).click();
-  await expect(names.first()).toHaveText('Lat Pulldown');
-  await page.getByRole('button', { name: 'Options for Face Pull' }).click();
+  await expect(names.first()).toHaveText('Barbell Row');
+  await page.getByRole('button', { name: 'Options for Lat Pulldown' }).click();
   await page.getByRole('menuitem', { name: 'Remove exercise' }).click();
-  await expect(names).toHaveCount(4);
-  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(names).toHaveCount(5);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(names).toHaveCount(6);
   // A warm-up on its own doesn't make a workout.
   const row = page.getByRole('region', { name: 'Barbell Row' });
   await row.getByRole('button', { name: /^Set 1:/ }).click();
@@ -127,12 +127,12 @@ test('edits, reorders and manages a workout in progress', async ({ page }) => {
 });
 
 test('converts units without changing what was lifted', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
+  await addPlan(page);
   await page.goto('settings');
   await page.getByRole('button', { name: 'Pounds' }).click();
   await expect(page.getByRole('button', { name: 'Pounds' })).toHaveAttribute('aria-pressed', 'true'); // shown once it's saved
   await page.goto('');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   const bench = page.getByRole('region', { name: 'Bench Press' });
   await bench.getByLabel('Set 1 weight in lb').fill('135');
   await bench.getByLabel('Set 1 reps').fill('5');
@@ -158,8 +158,8 @@ test('shows which muscles an exercise works', async ({ page }) => {
 });
 
 test('shows the muscles for each exercise during a workout', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await page.getByRole('button', { name: 'Muscles worked by Bench Press' }).click();
   await expect(
     page.getByRole('dialog').getByRole('img', { name: /^Mainly works chest, and also / }),
@@ -169,10 +169,10 @@ test('shows the muscles for each exercise during a workout', async ({ page }) =>
 });
 
 test('shows the muscles trained on each day of the month', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
-  await logSet(page, 'Lateral Raise', 1, '10', '12');
+  await logSet(page, 'Dumbbell Shoulder Press', 1, '10', '12');
   await finishWorkout(page);
   await page.goto('');
   await expect(page.getByRole('button', { name: /: chest, shoulders$/ })).toHaveAttribute(
@@ -185,17 +185,17 @@ test('shows the muscles trained on each day of the month', async ({ page }) => {
 });
 
 test('tells apart two workouts with the same name on one day', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
+  await addPlan(page, 'Full Body', 'Full Body');
   for (const sets of [1, 2]) {
     await page.goto('');
-    await page.getByRole('button', { name: 'Start Push Day' }).click();
+    await page.getByRole('button', { name: 'Start Full Body' }).click();
     for (let n = 1; n <= sets; n++) await logSet(page, 'Bench Press', n, '80', '8');
     await finishWorkout(page);
   }
   await page.goto('');
   const week = page.locator('section', { has: page.getByRole('button', { name: 'Previous month' }) });
-  await expect(week.getByRole('listitem').filter({ hasText: /^Push Day.* · 1 set$/ })).toBeVisible();
-  await expect(week.getByRole('listitem').filter({ hasText: /^Push Day.* · 2 sets$/ })).toBeVisible();
+  await expect(week.getByRole('listitem').filter({ hasText: /^Full Body.* · 1 set$/ })).toBeVisible();
+  await expect(week.getByRole('listitem').filter({ hasText: /^Full Body.* · 2 sets$/ })).toBeVisible();
 });
 
 test('follows a repeating cycle instead of the week', async ({ page }) => {
@@ -264,11 +264,11 @@ test('moves a workout started after midnight to the day before', async ({ page }
 });
 
 test('logs a workout that was done days ago', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
+  await addPlan(page);
   await page.goto('history');
   await page.getByRole('link', { name: 'Log a past workout' }).click();
-  await page.getByLabel('Routine').selectOption({ label: 'Push Day' });
-  await expect(page.getByLabel('Name')).toHaveValue('Push Day');
+  await page.getByLabel('Routine').selectOption({ label: 'Upper Body' });
+  await expect(page.getByLabel('Name')).toHaveValue('Upper Body');
   const day = addDays(localDay(), -5);
   await page.getByLabel('Date').fill(day);
   await page.getByLabel('Started at').fill('07:30');
@@ -292,8 +292,8 @@ test('logs a workout that was done days ago', async ({ page }) => {
 });
 
 test('adds a forgotten exercise when correcting a workout', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await finishWorkout(page);
   await page.getByRole('button', { name: 'Workout options' }).click();
@@ -321,7 +321,7 @@ test('clears a guest’s data but keeps preferences', async ({ page }) => {
   await expect(page.getByText('Your data was cleared')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pounds' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('');
-  await expect(page.getByText('Pick your first workout')).toBeVisible();
+  await expect(page.getByText('Pick a plan to start')).toBeVisible();
   await importSample(page, 4); // nothing left behind to clash with a backup
 });
 
@@ -355,10 +355,10 @@ test('shows the old and new rank when a workout earns a rank up', async ({ page 
 
 test('shows all of last time’s numbers on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await addTemplate(page, 'Push Day');
+  await addPlan(page, 'Full Body', 'Full Body');
   for (const again of [false, true]) {
     await page.goto('');
-    await page.getByRole('button', { name: 'Start Push Day' }).click();
+    await page.getByRole('button', { name: 'Start Full Body' }).click();
     if (again) break;
     await logSet(page, 'Bench Press', 1, '132.25', '12');
     await finishWorkout(page);
@@ -397,8 +397,8 @@ test('warns before a rank slips, and stops once the week is saved', async ({ pag
 });
 
 test('moves between tabs during a workout without losing your place', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   const bar = page.getByRole('navigation', { name: 'Main' });
   await expect(bar.getByRole('link', { name: 'Workout' })).toHaveAttribute('aria-current', 'page');
@@ -407,7 +407,7 @@ test('moves between tabs during a workout without losing your place', async ({ p
   await bar.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   await bar.getByRole('link', { name: /^Current workout, Rest \d/ }).click();
-  await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
+  await expect(page.getByLabel('Workout name')).toHaveValue('Upper Body');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
 });
 
@@ -446,8 +446,8 @@ test('beeps when a rest ends, never later when the next set is ticked', async ({
     }, on);
   const timer = page.getByRole('timer');
   await page.clock.install();
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
 
   await logSet(page, 'Bench Press', 1, '80', '8');
   await expect(timer).toBeVisible();
@@ -511,8 +511,8 @@ test('explores training by tapping muscles on the body', async ({ page }) => {
 });
 
 test('celebrates a record once, without getting in the way', async ({ page }) => {
-  await addTemplate(page, 'Push Day');
-  const start = page.getByRole('button', { name: 'Start Push Day' });
+  await addPlan(page, 'Full Body', 'Full Body');
+  const start = page.getByRole('button', { name: 'Start Full Body' });
   await start.click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await finishWorkout(page);
@@ -543,13 +543,13 @@ test('asks what to start, with the next workout first', async ({ page }) => {
   await page.getByRole('button', { name: 'Workout options' }).click();
   await page.getByRole('menuitem', { name: 'Discard workout' }).click();
 
-  await addTemplate(page, 'Push Day');
+  await addPlan(page);
   await page.goto('routines');
   await start.click();
   const menu = page.getByRole('dialog', { name: 'Start a workout' });
   await expect(menu.getByRole('button', { name: /^Empty workout/ })).toBeVisible();
-  await menu.getByRole('button', { name: /^Push Day/ }).click();
-  await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
+  await menu.getByRole('button', { name: /^Upper Body/ }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Upper Body');
 });
 
 test('offers to install the app when the browser can', async ({ page }) => {

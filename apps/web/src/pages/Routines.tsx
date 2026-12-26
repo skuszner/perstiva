@@ -1,13 +1,7 @@
 import { useNavigate } from 'react-router';
 import { ClipboardList, Copy, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import {
-  ROUTINE_TEMPLATES,
-  duplicateRoutine,
-  musclesPlanned,
-  routineFromTemplate,
-  type Routine,
-} from '@perstiva/core';
-import { useStartWorkout } from '../lib/actions';
+import { STARTER_PLANS, duplicateRoutine, musclesPlanned, type Routine } from '@perstiva/core';
+import { addPlan, useStartWorkout } from '../lib/actions';
 import { useData } from '../lib/data';
 import { remove, save } from '../lib/db';
 import { fmtRoutineSize } from '../lib/format';
@@ -41,13 +35,9 @@ export function Routines() {
           <Empty
             icon={<ClipboardList />}
             title="No routines yet"
-            action={ROUTINE_TEMPLATES.map((t) => (
-              <Button
-                key={t.name}
-                size="sm"
-                onClick={() => save(db, 'routine', routineFromTemplate(t)).catch(toastError)}
-              >
-                {t.name}
+            action={STARTER_PLANS.map((p) => (
+              <Button key={p.name} size="sm" onClick={() => addPlan(db, p).catch(toastError)}>
+                {p.name}
               </Button>
             ))}
           >

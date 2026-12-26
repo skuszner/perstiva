@@ -747,50 +747,44 @@ interface Template {
   exercises: [slug: string, sets: number, min: number, max: number, rest: number][];
 }
 
-/** Starter routines offered when someone has none of their own. */
-export const ROUTINE_TEMPLATES: readonly Template[] = [
-  {
-    name: 'Push Day',
-    description: 'Chest, shoulders and triceps',
-    exercises: [
-      ['bench-press', 3, 5, 8, 180],
-      ['incline-dumbbell-press', 3, 8, 12, 120],
-      ['overhead-press', 3, 6, 10, 150],
-      ['lateral-raise', 3, 12, 15, 60],
-      ['triceps-pushdown', 3, 10, 15, 60],
-    ],
-  },
-  {
-    name: 'Pull Day',
-    description: 'Back and biceps',
-    exercises: [
-      ['barbell-row', 3, 6, 10, 150],
-      ['lat-pulldown', 3, 8, 12, 120],
-      ['seated-cable-row', 3, 10, 12, 90],
-      ['face-pull', 3, 12, 15, 60],
-      ['dumbbell-curl', 3, 10, 12, 60],
-    ],
-  },
-  {
-    name: 'Leg Day',
-    description: 'Quads, hamstrings, glutes and calves',
-    exercises: [
-      ['back-squat', 3, 5, 8, 180],
-      ['romanian-deadlift', 3, 8, 10, 150],
-      ['leg-press', 3, 10, 12, 120],
-      ['seated-leg-curl', 3, 10, 15, 90],
-      ['standing-calf-raise', 3, 12, 15, 60],
-    ],
-  },
-  {
-    name: 'Full Body',
-    description: 'A balanced session, two or three days a week',
-    exercises: [
-      ['back-squat', 3, 5, 8, 180],
-      ['bench-press', 3, 5, 8, 180],
-      ['barbell-row', 3, 6, 10, 150],
-      ['dumbbell-shoulder-press', 2, 8, 12, 90],
-      ['hanging-leg-raise', 2, 8, 15, 60],
-    ],
-  },
+const UPPER: Template = {
+  name: 'Upper Body',
+  description: 'Chest, back, shoulders and arms',
+  exercises: [
+    ['bench-press', 3, 5, 8, 180],
+    ['barbell-row', 3, 6, 10, 150],
+    ['dumbbell-shoulder-press', 3, 8, 12, 120],
+    ['lat-pulldown', 3, 8, 12, 120],
+    ['dumbbell-curl', 2, 10, 12, 60],
+    ['triceps-pushdown', 2, 10, 15, 60],
+  ],
+};
+const LOWER: Template = {
+  name: 'Lower Body',
+  description: 'Quads, hamstrings, glutes, calves and core',
+  exercises: [
+    ['back-squat', 3, 5, 8, 180],
+    ['romanian-deadlift', 3, 8, 10, 150],
+    ['leg-press', 3, 10, 12, 120],
+    ['seated-leg-curl', 3, 10, 15, 90],
+    ['standing-calf-raise', 3, 12, 15, 60],
+    ['crunch', 2, 10, 20, 60],
+  ],
+};
+const FULL_BODY: Template = {
+  name: 'Full Body',
+  description: 'A balanced session',
+  exercises: [
+    ['back-squat', 3, 5, 8, 180],
+    ['bench-press', 3, 5, 8, 180],
+    ['barbell-row', 3, 6, 10, 150],
+    ['dumbbell-shoulder-press', 2, 8, 12, 90],
+    ['hanging-leg-raise', 2, 8, 15, 60],
+  ],
+};
+
+/** Offered when someone has no routines of their own. Picking one adds all its routines at once. */
+export const STARTER_PLANS: readonly { name: string; description: string; routines: Template[] }[] = [
+  { name: 'Upper / Lower', description: 'Two workouts to alternate', routines: [UPPER, LOWER] },
+  { name: 'Full Body', description: 'One workout to repeat', routines: [FULL_BODY] },
 ];

@@ -2,19 +2,18 @@ import { Link } from 'react-router';
 import { Flame, Play, Trophy } from 'lucide-react';
 import {
   ACHIEVEMENTS,
-  ROUTINE_TEMPLATES,
+  STARTER_PLANS,
   achievementById,
   addDays,
   bucketed,
   formatVolume,
   musclesPlanned,
-  routineFromTemplate,
+  routinesFromPlan,
   totals,
   weekOf,
 } from '@perstiva/core';
-import { useStartWorkout } from '../lib/actions';
+import { addPlan, useStartWorkout } from '../lib/actions';
 import { countByWorkout, improvements, useActiveWorkout, useData } from '../lib/data';
-import { save } from '../lib/db';
 import { fmtLong, fmtRoutineSize, fmtShort, plural } from '../lib/format';
 import { usePlan, useUpNext } from '../lib/plan';
 import { Wordmark } from '../components/Brand';
@@ -30,25 +29,23 @@ import { MonthCalendar } from '../components/MonthCalendar';
 import { CycleStrip } from '../components/PlanCard';
 import { WorkoutRow } from '../components/WorkoutCard';
 import { Button, ButtonLink, Card, PageHeader, SectionTitle, TextLink, cx } from '../ui';
-import { toast, toastError } from '../ui/toast';
+import { toastError } from '../ui/toast';
 
 export function Home() {
   const { history, records, routines, settings, today } = useData();
-  const { cycle } = usePlan();
   const recordCounts = countByWorkout(improvements(records));
   const recent = improvements(records).slice(0, 4);
   const all = totals(history);
-  const planned = !!cycle || routines.some((r) => r.days.length);
 
   return (
     <>
-      <Wordmark className="mb-4 md:hidden" />
+      <Wordmark className="mb-4 wide:hidden" />
       <PageHeader title={history.length || routines.length ? fmtLong(today) : 'Welcome'} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <StartPanel />
           <GuestNotice />
-          {(history.length > 0 || planned) && (
+          {(history.length > 0 || routines.length > 0) && (
             <Card className="p-4 sm:p-5">
               <MonthCalendar />
             </Card>
@@ -131,31 +128,29 @@ function StartPanel() {
     return (
       <Card data-theme="dark" className="hero p-4 sm:p-5">
         <h2 className="cast text-3xl uppercase">
-          {history.length ? 'Build a routine' : 'Pick your first workout'}
+          {history.length ? 'Build a routine' : 'Pick a plan to start'}
         </h2>
         <p className="mt-1 mb-4 max-w-prose text-ink-2">
-          It’s saved as a routine you can repeat and change however you like.
+          It’s saved to your routines, and you can change anything later.
         </p>
         <ul className="grid grid-cols-2 gap-2">
-          {ROUTINE_TEMPLATES.map((t) => (
-            <li key={t.name}>
+          {STARTER_PLANS.map((p) => (
+            <li key={p.name}>
               <button
                 type="button"
                 className="flex h-full w-full flex-col items-center gap-2 rounded-lg bg-raised px-3 py-3.5 text-center transition-[filter] hover:brightness-125 sm:flex-row sm:gap-3 sm:text-left"
-                onClick={() =>
-                  save(db, 'routine', routineFromTemplate(t)).then(
-                    () => toast(`${t.name} added to your routines`),
-                    toastError,
-                  )
-                }
+                onClick={() => addPlan(db, p).catch(toastError)}
               >
                 <WorkedThumb
-                  worked={musclesPlanned(routineFromTemplate(t).exercises, exerciseById)}
+                  worked={musclesPlanned(
+                    routinesFromPlan(p).flatMap((r) => r.exercises),
+                    exerciseById,
+                  )}
                   size="size-18 sm:size-14"
                 />
                 <span>
-                  <span className="block font-medium">{t.name}</span>
-                  <span className="hidden text-sm text-ink-2 sm:block">{t.description}</span>
+                  <span className="block font-medium">{p.name}</span>
+                  <span className="block text-sm text-ink-2">{p.description}</span>
                 </span>
               </button>
             </li>

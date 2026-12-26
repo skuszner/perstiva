@@ -18,10 +18,11 @@ export async function importSample(page: Page, weeks?: number): Promise<number> 
   await importBackup(page, data);
   return data.workouts.length;
 }
-export async function addTemplate(page: Page, name: string) {
+/** Adds the starter plan and waits for its first workout to be offered. */
+export async function addPlan(page: Page, name = 'Upper / Lower', first = 'Upper Body') {
   await page.goto('');
   await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
-  await expect(page.getByRole('button', { name: `Start ${name}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Start ${first}` })).toBeVisible();
 }
 /** Reads the newest 6-digit code sent to an address, from the local mailbox. */
 export async function emailedCode(email: string, about: RegExp): Promise<string> {

@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router';
-import { startWorkout, type Routine } from '@perstiva/core';
+import { routinesFromPlan, startWorkout, type Routine, type STARTER_PLANS } from '@perstiva/core';
 import { toast } from '../ui/toast';
 import { useData } from './data';
-import { save } from './db';
+import { save, type PerstivaDb } from './db';
 
 let starting = false;
 
@@ -26,4 +26,9 @@ export function useStartWorkout(): (routine?: Routine) => Promise<void> {
       starting = false;
     }
   };
+}
+
+export async function addPlan(db: PerstivaDb, plan: (typeof STARTER_PLANS)[number]): Promise<void> {
+  for (const r of routinesFromPlan(plan)) await save(db, 'routine', r);
+  toast(`${plan.name} added to your routines`);
 }

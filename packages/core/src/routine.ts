@@ -1,4 +1,4 @@
-import { catalogId, type ROUTINE_TEMPLATES } from './catalog';
+import { catalogId, type STARTER_PLANS } from './catalog';
 import { newId } from './ids';
 import type { Routine, RoutineExercise, Workout } from './schemas';
 
@@ -21,18 +21,20 @@ const create = (
 export const duplicateRoutine = (r: Routine, now = new Date()): Routine =>
   create(`${r.name.slice(0, 73)} (copy)`, r.description, r.exercises, now);
 
-export const routineFromTemplate = (t: (typeof ROUTINE_TEMPLATES)[number], now = new Date()): Routine =>
-  create(
-    t.name,
-    t.description,
-    t.exercises.map(([slug, targetSets, repsMin, repsMax, restSec]) => ({
-      exerciseId: catalogId(slug),
-      targetSets,
-      repsMin,
-      repsMax,
-      restSec,
-    })),
-    now,
+export const routinesFromPlan = (plan: (typeof STARTER_PLANS)[number], now = new Date()): Routine[] =>
+  plan.routines.map((t, i) =>
+    create(
+      t.name,
+      t.description,
+      t.exercises.map(([slug, targetSets, repsMin, repsMax, restSec]) => ({
+        exerciseId: catalogId(slug),
+        targetSets,
+        repsMin,
+        repsMax,
+        restSec,
+      })),
+      new Date(now.getTime() + i), // routines are listed by age, so this keeps them in order
+    ),
   );
 
 export const routineFromWorkout = (w: Workout, now = new Date()): Routine =>

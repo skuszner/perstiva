@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
-  addTemplate,
+  addPlan,
   emailedCode,
   finishWorkout,
   importSample,
@@ -48,12 +48,12 @@ test('moves a guest’s whole history into a new account and onto another device
 
   // Signing out leaves nothing behind.
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByText('Pick your first workout')).toBeVisible();
+  await expect(page.getByText('Pick a plan to start')).toBeVisible();
 });
 
 test('works offline and catches up afterwards', async ({ page, browser, context }) => {
   const email = await register(page);
-  await addTemplate(page, 'Push Day');
+  await addPlan(page);
   await page.goto('settings');
   await synced(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -64,7 +64,7 @@ test('works offline and catches up afterwards', async ({ page, browser, context 
   });
   await context.setOffline(true);
   await page.goto('');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await page.reload(); // served by the service worker
   await finishWorkout(page);
@@ -76,13 +76,13 @@ test('works offline and catches up afterwards', async ({ page, browser, context 
 
   const other = await secondDevice(browser, email);
   await other.goto('history');
-  await expect(other.getByRole('heading', { name: 'Push Day' })).toHaveCount(1);
+  await expect(other.getByRole('heading', { name: 'Upper Body' })).toHaveCount(1);
 });
 
 test('carries a workout in progress from one device to another', async ({ page, browser }) => {
   const email = await register(page);
-  await addTemplate(page, 'Push Day');
-  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
   await page.goto('settings');
   await synced(page);
@@ -121,7 +121,7 @@ test('confirms the email, even after leaving halfway', async ({ page }) => {
   await expect(async () => {
     await page.getByLabel('Code from the email').fill(await emailedCode(email, /is your Perstiva code/));
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByText('Pick your first workout')).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Pick a plan to start')).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 20_000 });
 });
 
@@ -182,14 +182,14 @@ test('changes the password, then deletes the account', async ({ page }) => {
 
 test('clears an account on every device without old data coming back', async ({ page, browser }) => {
   const email = await register(page);
-  await addTemplate(page, 'Push Day');
+  await addPlan(page);
   await page.goto('settings');
   await synced(page);
   const other = await secondDevice(browser, email);
   await other.goto('');
-  await expect(other.getByRole('button', { name: 'Start Push Day' })).toBeVisible();
+  await expect(other.getByRole('button', { name: 'Start Upper Body' })).toBeVisible();
   await other.context().setOffline(true);
-  await other.getByRole('button', { name: 'Start Push Day' }).click(); // an edit the server never hears about
+  await other.getByRole('button', { name: 'Start Upper Body' }).click(); // an edit the server never hears about
   await expect(other.getByRole('region', { name: 'Bench Press' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear data' }).click();
@@ -202,12 +202,12 @@ test('clears an account on every device without old data coming back', async ({ 
 
   await other.context().setOffline(false);
   await other.goto('');
-  await expect(other.getByText('Pick your first workout')).toBeVisible({ timeout: 20_000 });
+  await expect(other.getByText('Pick a plan to start')).toBeVisible({ timeout: 20_000 });
   await other.goto('settings');
   await synced(other);
   await page.reload();
   await synced(page);
   await page.goto('');
-  await expect(page.getByText('Pick your first workout')).toBeVisible();
+  await expect(page.getByText('Pick a plan to start')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Continue workout' })).toBeHidden();
 });

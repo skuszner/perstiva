@@ -53,8 +53,11 @@ describe('catalogue', () => {
     expect(C.catalogId('bench-press')).toMatchInlineSnapshot(`"53706d80-195d-8bd6-9f85-2010129bcddf"`);
   });
   it('only references real exercises in templates', () => {
-    for (const t of C.ROUTINE_TEMPLATES)
-      for (const [slug] of t.exercises) expect(C.catalogById.has(C.catalogId(slug)), slug).toBe(true);
+    for (const p of C.STARTER_PLANS) {
+      for (const [slug] of p.routines.flatMap((r) => r.exercises))
+        expect(C.catalogById.has(C.catalogId(slug)), slug).toBe(true);
+      for (const r of C.routinesFromPlan(p)) expect(C.routineSchema.safeParse(r).success, r.name).toBe(true);
+    }
   });
 });
 
