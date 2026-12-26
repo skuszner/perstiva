@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import {
   SETTINGS_ID,
   clearedSettings,
+  applyEdit,
   defaultSettings,
   newId,
   type EntityMap,
@@ -27,6 +28,8 @@ export interface OutboxEntry {
   /** Changes on every edit, so an edit made during a sync isn't mistaken for the one just sent. */
   token: string;
   deleted: boolean;
+  /** Set when a finished workout is deleted, so the server knows it was on purpose. */
+  finished?: boolean;
   updatedAt: string;
   baseRev: number | null;
   error?: string;
@@ -88,6 +91,7 @@ async function queue(
   updatedAt: string,
   baseRev: number | undefined,
   deleted: boolean,
+  finished = false,
 ) {
   if (db.isGuest) return;
   await db.outbox.put({
@@ -98,6 +102,7 @@ async function queue(
     deleted,
     updatedAt,
     baseRev: baseRev ?? null,
+    ...(finished && { finished }),
   });
 }
 
@@ -115,6 +120,31 @@ export async function save<K extends EntityType>(
     await queue(db, type, id, updatedAt, old?._rev, false);
   });
 }
+
+/**
+ * Saves what was changed in an editor, given the record as it was when the editor opened. Changes that
+ * arrived from another device while it was open are kept.
+ */
+export const saveEdit = <K extends 'exercise' | 'routine' | 'workout'>(
+  db: PerstivaDb,
+  type: K,
+  before: EntityMap[K],
+  after: EntityMap[K],
+): Promise<void> => {
+  const table = tableFor(db, type);
+  return db.transaction('rw', table, db.outbox, async () => {
+    const latest = (await table.get(after.id)) as EntityMap[K] | undefined;
+    await save(db, type, latest ? applyEdit(before, after, latest) : after);
+  });
+};
+
+/** Changes settings from their latest state, so quick changes and other devices' can't overwrite each other. */
+export const updateSettings = (db: PerstivaDb, fn: (s: Settings) => Settings): Promise<void> =>
+  db.transaction('rw', db.settings, db.outbox, async () => {
+    const old = settingsOf(await db.settings.get(SETTINGS_ID));
+    const next = fn(old);
+    if (next !== old) await save(db, 'settings', next);
+  });
 
 /** Read-modify-write in one transaction, so quick successive edits can't overwrite each other. */
 export async function update<K extends 'routine' | 'workout'>(
@@ -146,7 +176,8 @@ export async function remove(
     const old = await table.get(id);
     if (!old) return;
     await table.delete(id);
-    await queue(db, type, id, nextStamp(old.updatedAt), old._rev, true);
+    const finished = (old as Partial<Workout>).status === 'completed';
+    await queue(db, type, id, nextStamp(old.updatedAt), old._rev, true, finished);
   });
 }
 

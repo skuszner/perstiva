@@ -15,7 +15,8 @@ import {
   type Workout,
 } from '@perstiva/core';
 import { improvements, useData } from '../lib/data';
-import { remove, save, update } from '../lib/db';
+import { remove, save, saveEdit, update } from '../lib/db';
+import { useLeaveGuard } from '../lib/leaveGuard';
 import { settleProgression } from '../lib/progression';
 import {
   RECORD_LABEL,
@@ -183,7 +184,13 @@ export function WorkoutDetail() {
 
 function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: () => void }) {
   const { db } = useData();
+  const [before] = useState(w);
   const [draft, setDraft] = useState(w);
+  const { dirtyRef, mayLeave } = useLeaveGuard('Your corrections to this workout will be lost.');
+  const change = (fn: (w: Workout) => Workout) => {
+    dirtyRef.current = true;
+    setDraft(fn);
+  };
   const [busy, setBusy] = useState(false);
   const days = daysFor(w);
   const submit = async () => {
@@ -199,9 +206,10 @@ function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: ()
     }
     setBusy(true);
     try {
-      await save(db, 'workout', parsed.data);
+      await saveEdit(db, 'workout', before, parsed.data);
+      dirtyRef.current = false;
       // A different day can complete a week or free up a day's rewards.
-      if (parsed.data.localDate !== w.localDate) await settleProgression(db);
+      if (parsed.data.localDate !== before.localDate) await settleProgression(db);
       toast('Workout corrected');
       onClose();
     } catch (e) {
@@ -212,7 +220,7 @@ function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: ()
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Correct workout">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={() => void mayLeave().then((ok) => ok && onClose())}>
           Cancel
         </Button>
         <Button variant="primary" busy={busy} onClick={submit}>
@@ -228,7 +236,7 @@ function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: ()
           <Segmented
             label="Counts towards"
             value={draft.localDate}
-            onChange={(localDate) => setDraft((d) => ({ ...d, localDate }))}
+            onChange={(localDate) => change((d) => ({ ...d, localDate }))}
             options={days.map((d) => ({ value: d, label: fmtDay(d) }))}
           />
           <p className="mt-1.5 text-sm text-ink-2">
@@ -237,7 +245,7 @@ function CorrectWorkout({ workout: w, onClose }: { workout: Workout; onClose: ()
           </p>
         </div>
       )}
-      <WorkoutEditor workout={draft} startedAt={Date.parse(w.startedAt)} onChange={setDraft} />
+      <WorkoutEditor workout={draft} startedAt={Date.parse(w.startedAt)} onChange={change} />
     </div>
   );
 }

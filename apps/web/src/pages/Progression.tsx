@@ -13,7 +13,8 @@ import {
   type AchievementGroup,
   type WeekSummary,
 } from '@perstiva/core';
-import { saveSettings, useData } from '../lib/data';
+import { useData } from '../lib/data';
+import { updateSettings } from '../lib/db';
 import { fmtDay, fmtShort, plural } from '../lib/format';
 import { AchievementBadge, RARITY_LABEL, RankEmblem, TIER_COLOR } from '../components/Emblems';
 import { RankWarning } from '../components/RankDecay';
@@ -151,10 +152,9 @@ function Streak() {
   const thisWeek = weekOf(today);
   const weeks = streak.weeks.slice(-12);
   const toggle = (week: string) =>
-    saveSettings(db, settings, {
-      restWeeks: settings.restWeeks.includes(week)
-        ? settings.restWeeks.filter((w) => w !== week)
-        : [...settings.restWeeks, week],
+    updateSettings(db, (s) => {
+      if (s.restWeeks.includes(week)) return { ...s, restWeeks: s.restWeeks.filter((w) => w !== week) };
+      return canRest(s, week) ? { ...s, restWeeks: [...s.restWeeks, week] } : s;
     }).catch(toastError);
   // Last week stays available: illness and travel are often only marked afterwards.
   const restable = [

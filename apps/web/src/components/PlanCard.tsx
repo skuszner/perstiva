@@ -13,7 +13,7 @@ import {
   type Routine,
 } from '@perstiva/core';
 import { useData } from '../lib/data';
-import { save } from '../lib/db';
+import { updateSettings } from '../lib/db';
 import { DAY_NAMES, plural } from '../lib/format';
 import { usePlan } from '../lib/plan';
 import { settleProgression } from '../lib/progression';
@@ -131,7 +131,7 @@ function CycleEditor({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       // The streak target comes from the cycle, so nobody has to translate it into weeks.
-      await save(db, 'settings', withCycle(settings, cycle, today));
+      await updateSettings(db, (s) => withCycle(s, cycle, today));
       await settleProgression(db);
       toast(cycle.length ? 'Cycle saved' : 'Cycle turned off');
       onClose();

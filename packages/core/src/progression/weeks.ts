@@ -85,16 +85,15 @@ export function computeStreak(workouts: Workout[], settings: Settings, today: Da
 }
 
 /** Rest weeks are capped within a rolling window, so they protect recovery rather than replace training. */
-export function canRest(settings: Settings, week: Day): boolean {
+export function restWeeksValid({ restWeeks }: Pick<Settings, 'restWeeks'>): boolean {
   const { maxWeeks, windowWeeks } = PROGRESSION.rest;
-  if (settings.restWeeks.includes(week)) return true;
-  const all = [...settings.restWeeks, week].sort();
-  return all.every(
-    (start) => all.filter((w) => w >= start && w < addDays(start, windowWeeks * 7)).length <= maxWeeks,
-  );
+  const all = [...new Set(restWeeks)].sort();
+  // In order, it's enough to check that the week after a full allowance falls outside the window.
+  return all.every((w, i) => {
+    const next = all[i + maxWeeks];
+    return next === undefined || next >= addDays(w, windowWeeks * 7);
+  });
 }
 
-export const restWeeksValid = (settings: Settings): boolean =>
-  settings.restWeeks.every((w) =>
-    canRest({ ...settings, restWeeks: settings.restWeeks.filter((x) => x !== w) }, w),
-  );
+export const canRest = ({ restWeeks }: Settings, week: Day): boolean =>
+  restWeeks.includes(week) || restWeeksValid({ restWeeks: [...restWeeks, week] });

@@ -2,6 +2,7 @@ export * from './ids';
 export * from './dates';
 export * from './units';
 export * from './schemas';
+export * from './edit';
 export * from './calc';
 export * from './records';
 export * from './workout';

@@ -61,6 +61,19 @@ describe('streaks', () => {
     const r = settings(2, '2026-01-05', ['2026-01-05', '2026-01-12']);
     expect(C.canRest(r, '2026-01-19')).toBe(false);
     expect(C.canRest(r, '2026-03-09')).toBe(true);
+    // The third may come exactly eight weeks after the first, and an earlier week counts just the same.
+    expect(C.canRest(r, '2026-02-23')).toBe(false);
+    expect(C.canRest(r, '2026-03-02')).toBe(true);
+    expect(C.canRest(r, '2025-12-29')).toBe(false);
+    expect(C.restWeeksValid(settings(2, '2026-01-05', ['2026-01-12', '2026-01-05', '2026-01-19']))).toBe(
+      false,
+    );
+  });
+  it('checks the longest list of rest weeks quickly', () => {
+    const weeks = Array.from({ length: 1000 }, (_, i) => C.addDays('1970-01-05', i * 28));
+    const start = performance.now();
+    expect(C.restWeeksValid(settings(2, '1970-01-05', weeks))).toBe(true);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
 

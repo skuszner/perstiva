@@ -216,6 +216,8 @@ export const changeSchema = z.object({
   baseRev: z.number().int().nullable(),
   updatedAt: instant,
   data: z.unknown(), // null = delete
+  /** On a delete: the device knew this workout was finished, so it's meant and not just out of date. */
+  finished: z.boolean().optional(),
 });
 export const syncRequestSchema = z.object({
   cursor: z.number().int().min(0),

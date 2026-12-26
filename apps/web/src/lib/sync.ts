@@ -40,6 +40,7 @@ async function nextBatch(db: PerstivaDb): Promise<{ sent: OutboxEntry[]; changes
       baseRev: e.baseRev,
       updatedAt: e.updatedAt,
       data: record ?? null,
+      ...(e.finished && { finished: true }),
     })),
   };
 }
@@ -87,7 +88,8 @@ async function run(db: PerstivaDb): Promise<void> {
     const res = await api.sync(s.user.id, { cursor, epoch, changes });
     if (session.get()?.user.id !== db.scope) return; // signed out meanwhile
     await applyResponse(db, sent, res);
-    if (!res.more && sent.length < BATCH) return;
+    // Includes anything edited while this was under way.
+    if (!res.more && !(await nextBatch(db)).sent.length) return;
   }
 }
 

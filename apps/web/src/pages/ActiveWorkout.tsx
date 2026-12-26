@@ -407,16 +407,26 @@ function Logger({ workout: w }: { workout: Workout }) {
 
 function NameInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value);
+  /** What to go back to if it's left empty. */
+  const nameRef = useRef(value);
   return (
     <input
       aria-label="Workout name"
       value={text}
       maxLength={80}
-      onChange={(e) => setText(e.target.value)}
+      onFocus={() => {
+        nameRef.current = value;
+      }}
+      // Saved as it's typed: tapping Finish doesn't always take the focus away first.
+      onChange={(e) => {
+        setText(e.target.value);
+        const t = e.target.value.trim();
+        if (t) onChange(t);
+      }}
       onBlur={() => {
-        const t = text.trim();
-        if (!t) setText(value);
-        else if (t !== value) onChange(t);
+        if (text.trim()) return;
+        setText(nameRef.current);
+        onChange(nameRef.current);
       }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       className="w-full truncate rounded bg-transparent cast text-xl uppercase outline-none focus:bg-surface"

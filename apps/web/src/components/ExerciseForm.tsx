@@ -10,7 +10,7 @@ import {
 } from '@perstiva/core';
 import { cap } from '../lib/format';
 import { useData } from '../lib/data';
-import { save } from '../lib/db';
+import { save, saveEdit } from '../lib/db';
 import { MuscleMap } from './MuscleMap';
 import { Button, Dialog, Field, Input, Segmented, Select, Textarea, cx } from '../ui';
 import { toast, toastError } from '../ui/toast';
@@ -44,6 +44,7 @@ export function ExerciseForm({
   onSaved?: (e: Exercise) => void;
 }) {
   const { db, exercises } = useData();
+  const [before] = useState(exercise);
   const [draft, setDraft] = useState(() => exercise ?? blank(initialName));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export function ExerciseForm({
     }
     setBusy(true);
     try {
-      await save(db, 'exercise', e);
+      await (before ? saveEdit(db, 'exercise', before, e) : save(db, 'exercise', e));
       toast(exercise ? 'Exercise updated' : `${e.name} added`);
       onSaved?.(e);
       onClose();

@@ -223,6 +223,23 @@ describe('sync', () => {
     await sync(u.token, [put('workout', stale)]);
     expect((await sync(u.token)).changes[0]).toMatchObject({ data: { status: 'completed' } });
   });
+  it('deletes a finished workout on purpose, but not because a device is out of date', async () => {
+    const u = await register();
+    const w = workout('2026-01-05', { 'bench-press': [[60, 5]] });
+    await sync(u.token, [put('workout', w)]);
+    const gone = {
+      type: 'workout',
+      id: w.id,
+      baseRev: null,
+      updatedAt: '2026-03-01T00:00:00.000Z',
+      data: null,
+    } as const;
+    await sync(u.token, [gone]);
+    expect((await sync(u.token)).changes[0]!.data).not.toBeNull();
+    // The upload was still under way, so this device never learned its revision.
+    await sync(u.token, [{ ...gone, finished: true }]);
+    expect((await sync(u.token)).changes[0]!.data).toBeNull();
+  });
   it('does not pay again for a workout moved to the day before', async () => {
     const u = await register();
     const w = workout('2026-01-06', { 'bench-press': [[60, 5]] });

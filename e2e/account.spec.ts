@@ -211,3 +211,100 @@ test('clears an account on every device without old data coming back', async ({ 
   await expect(page.getByText('Pick a plan to start')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Continue workout' })).toBeHidden();
 });
+
+/** Holds back the server's next reply, as a slow connection would. `sent` resolves once the server has saved it. */
+async function slowReply(page: Page, containing: string, ms: number): Promise<{ sent: Promise<void> }> {
+  let seen!: () => void;
+  const sent = new Promise<void>((r) => (seen = r));
+  let first = true;
+  await page.route('**/api/sync', async (route) => {
+    const match = first && route.request().postData()?.includes(containing);
+    if (match) first = false;
+    const response = await route.fetch();
+    if (match) {
+      seen();
+      await new Promise((r) => setTimeout(r, ms));
+    }
+    await route.fulfill({ response });
+  });
+  return { sent };
+}
+
+test('deletes a workout for good, even while it is still uploading', async ({ page, browser }) => {
+  const email = await register(page);
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  const { sent } = await slowReply(page, '"status":"completed"', 5000);
+  await finishWorkout(page);
+  await sent;
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete workout' }).click();
+  await expect(page.getByText('No workouts yet')).toBeVisible();
+  // Sent as soon as the reply arrives, rather than minutes later.
+  await page.waitForRequest((r) => r.url().includes('/api/sync') && !!r.postData()?.includes('"data":null'), {
+    timeout: 15_000,
+  });
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await synced(page);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByText('No workouts yet')).toBeVisible();
+
+  const other = await secondDevice(browser, email);
+  await other.goto('settings');
+  await synced(other);
+  await other.goto('history');
+  await expect(other.getByText('No workouts yet')).toBeVisible();
+});
+
+/** The notes of every workout stored on this device. */
+const storedNotes = (page: Page) =>
+  page.evaluate(async () => {
+    const wait = <T>(r: IDBRequest<T>) =>
+      new Promise<T>((ok, fail) => {
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => fail(r.error);
+      });
+    const { id } = JSON.parse(localStorage.getItem('perstiva.session')!).user;
+    const db = await wait(indexedDB.open(`perstiva-${id}`));
+    const workouts = await wait<{ notes: string }[]>(
+      db.transaction('workouts').objectStore('workouts').getAll(),
+    );
+    db.close();
+    return workouts.map((w) => w.notes);
+  });
+
+test('keeps a note from another device when correcting a workout', async ({ page, browser }) => {
+  const email = await register(page);
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  const workout = page.url();
+  await page.goto('settings');
+  await synced(page);
+  await page.goto(workout);
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Correct workout' }).click();
+  await page.getByLabel('Set 1 reps').fill('9');
+
+  const other = await secondDevice(browser, email);
+  await other.goto('settings');
+  await synced(other);
+  await other.goto(workout);
+  await other.getByLabel('Notes').fill('Felt easy');
+  await other.getByRole('button', { name: 'Save notes' }).click();
+  await other.waitForResponse(
+    (r) => r.url().includes('/api/sync') && !!r.request().postData()?.includes('Felt easy'),
+  );
+
+  // Coming back to the app fetches the note while the correction is still open.
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => storedNotes(page), { timeout: 15_000 }).toContain('Felt easy');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('80 × 9')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Notes')).toHaveValue('Felt easy');
+});

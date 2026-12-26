@@ -50,14 +50,14 @@ function validate(c: Change): { data: EntityMap[Change['type']] | null } | { rea
 /**
  * Decides whether an incoming edit should replace what's stored. An edit based on the latest
  * revision always applies. Otherwise two devices edited the same record and the newer edit wins,
- * except that a finished workout is never reopened by a device that hadn't heard it was finished.
+ * except that a finished workout is never reopened or discarded by a device that hadn't heard it was finished.
  */
 function incomingWins(meta: store.StoredMeta | null, c: Change): boolean {
   if (!meta || meta.rev === c.baseRev) return true;
   const reopens =
     !meta.deleted &&
     meta.status === 'completed' &&
-    (c.data === null || (c.data as Workout).status !== 'completed');
+    (c.data === null ? !c.finished : (c.data as Workout).status !== 'completed');
   return !reopens && c.updatedAt > meta.updatedAt;
 }
 

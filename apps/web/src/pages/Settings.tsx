@@ -1,10 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { backupSchema, type Backup } from '@perstiva/core';
+import { backupSchema, type Backup, type Settings as Prefs } from '@perstiva/core';
 import { accountsAvailable, api, type User } from '../lib/api';
-import { saveSettings, useData } from '../lib/data';
-import { snapshot } from '../lib/db';
+import { useData } from '../lib/data';
+import { snapshot, updateSettings } from '../lib/db';
 import { REST_OPTIONS, fmtRest, plural } from '../lib/format';
 import {
   clearData,
@@ -52,8 +52,8 @@ const Row = ({ label, hint, children }: { label: string; hint?: ReactNode; child
 
 export function Settings() {
   const { db, settings } = useData();
-  const set = (patch: Parameters<typeof saveSettings>[2]) =>
-    void saveSettings(db, settings, patch).catch(toastError);
+  const set = (patch: Partial<Prefs>) =>
+    void updateSettings(db, (s) => ({ ...s, ...patch })).catch(toastError);
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Settings" />

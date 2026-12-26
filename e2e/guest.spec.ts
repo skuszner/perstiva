@@ -291,6 +291,70 @@ test('logs a workout that was done days ago', async ({ page }) => {
   await expect(page.getByText('No workout in progress')).toBeVisible();
 });
 
+test('keeps what was typed when the routine of a past workout changes', async ({ page }) => {
+  await addPlan(page);
+  await page.goto('history/new');
+  const routine = page.getByRole('combobox', { name: 'Routine' });
+  const weight = page.getByLabel('Set 1 weight in kg').first();
+  await page.getByLabel('Name').fill('Morning lift');
+  await routine.selectOption({ label: 'Upper Body' });
+  await expect(weight).toBeVisible();
+  await expect(page.getByLabel('Name')).toHaveValue('Morning lift');
+  await weight.fill('77'); // not ticked
+  await routine.selectOption({ label: 'Lower Body' });
+  const ask = page.getByRole('dialog', { name: 'Change routine?' });
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(weight).toHaveValue('77');
+});
+
+test('asks before throwing away a correction', async ({ page }) => {
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Correct workout' }).click();
+  await page.getByLabel('Set 1 reps').fill('9');
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByLabel('Set 1 reps')).toHaveValue('9');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('80 × 9')).toBeVisible();
+  // Nothing left to lose, so leaving doesn't ask.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByText('Recent workouts')).toBeVisible();
+});
+
+test('keeps a new name when Finish is tapped straight after typing it', async ({ page }) => {
+  await addPlan(page);
+  await page.getByRole('button', { name: 'Start Upper Body' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  const name = page.getByLabel('Workout name');
+  await name.fill('');
+  await name.blur();
+  await expect(name).toHaveValue('Upper Body');
+  await name.fill('Heavy bench');
+  // Phones can press a button without taking the focus out of the box first.
+  await page.getByRole('button', { name: 'Finish' }).evaluate((b: HTMLElement) => b.click());
+  await page.getByRole('button', { name: 'Save workout' }).click();
+  await expect(page.getByRole('heading', { name: 'Heavy bench' })).toBeVisible();
+});
+
+test('offers weekdays again once every routine in the cycle is deleted', async ({ page }) => {
+  await addPlan(page, 'Full Body', 'Full Body');
+  await page.goto('routines');
+  await page.getByRole('button', { name: 'Set up a cycle' }).click();
+  await page.getByRole('button', { name: 'Save cycle' }).click();
+  await expect(page.getByText('Cycle saved')).toBeVisible();
+  await page.getByRole('button', { name: 'Options for Full Body' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: /^Upper/ }).click();
+  await page.getByRole('link', { name: 'Edit' }).first().click();
+  await expect(page.getByRole('button', { name: 'Mon', exact: true })).toBeVisible();
+});
+
 test('adds a forgotten exercise when correcting a workout', async ({ page }) => {
   await addPlan(page);
   await page.getByRole('button', { name: 'Start Upper Body' }).click();

@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { localDay, withTarget, type Settings } from '@perstiva/core';
+import { localDay, withTarget } from '@perstiva/core';
 import { useData } from '../lib/data';
-import { save } from '../lib/db';
+import { updateSettings } from '../lib/db';
 import { settleProgression } from '../lib/progression';
 import { toastError } from '../ui/toast';
 import { cx } from '../ui';
 
 export function TargetPicker({ value }: { value: number | null }) {
-  const { db, settings } = useData();
+  const { db } = useData();
   const [busy, setBusy] = useState(false);
   const pick = async (n: number | null) => {
     setBusy(true);
     try {
-      const next: Settings = withTarget(settings, n, localDay());
-      await save(db, 'settings', next);
+      await updateSettings(db, (s) => withTarget(s, n, localDay()));
       await settleProgression(db);
     } catch (e) {
       toastError(e);

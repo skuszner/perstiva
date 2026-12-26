@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   addDays,
@@ -25,12 +25,14 @@ export function LogPast() {
   const { db, exerciseById, routines, today } = useData();
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const dirtyRef = useLeaveGuard('This workout hasn’t been saved to your history.');
+  const { dirtyRef } = useLeaveGuard('This workout hasn’t been saved to your history.');
   const [draft, setDraft] = useState<Workout>(() => startWorkout({ name: '' }));
   const [day, setDay] = useState(() => addDays(today, -1));
   const [time, setTime] = useState('18:00');
   const [minutes, setMinutes] = useState<number | null>(60);
   const [busy, setBusy] = useState(false);
+  /** Whether anything below the routine was touched since it was chosen. */
+  const editedRef = useRef(false);
   const change = (fn: (w: Workout) => Workout) => {
     dirtyRef.current = true;
     setDraft(fn);
@@ -39,18 +41,22 @@ export function LogPast() {
   const choose = async (id: string) => {
     const routine = routines.find((r) => r.id === id);
     if (
-      draft.exercises.some((e) => e.sets.some((s) => s.done)) &&
+      editedRef.current &&
+      draft.exercises.length > 0 &&
       !(await confirm({
         title: 'Change routine?',
-        body: 'The sets you’ve ticked here will be replaced.',
+        body: 'The exercises and sets you’ve entered here will be replaced.',
         confirm: 'Change routine',
       }))
     )
       return;
-    change((w) => ({
-      ...startWorkout({ routine, exercises: exerciseById, name: '' }),
-      id: w.id,
-    }));
+    editedRef.current = false;
+    const given = routines.find((r) => r.id === draft.routineId)?.name ?? '';
+    change((w) => {
+      const next = startWorkout({ routine, exercises: exerciseById, name: '' });
+      // A name they typed themselves stays.
+      return { ...next, id: w.id, name: w.name.trim() && w.name !== given ? w.name : next.name };
+    });
   };
 
   const submit = async () => {
@@ -158,7 +164,14 @@ export function LogPast() {
         </Field>
       </div>
       <p className="mb-4 text-sm text-ink-2">Tick each set you did. Only ticked sets are saved.</p>
-      <WorkoutEditor workout={draft} startedAt={Date.parse(`${day}T${time}`)} onChange={change} />
+      <WorkoutEditor
+        workout={draft}
+        startedAt={Date.parse(`${day}T${time}`)}
+        onChange={(fn) => {
+          editedRef.current = true;
+          change(fn);
+        }}
+      />
     </div>
   );
 }

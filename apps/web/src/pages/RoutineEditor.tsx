@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Plus, X } from 'lucide-react';
 import {
+  cycleSlots,
   moveItem,
   musclesPlanned,
   newId,
@@ -11,7 +12,7 @@ import {
   type RoutineExercise,
 } from '@perstiva/core';
 import { useData } from '../lib/data';
-import { save } from '../lib/db';
+import { save, saveEdit } from '../lib/db';
 import { DAY_NAMES, REST_OPTIONS, fmtRest } from '../lib/format';
 import { useLeaveGuard } from '../lib/leaveGuard';
 import { ExercisePicker } from '../components/ExerciseBrowser';
@@ -32,8 +33,9 @@ export function RoutineEditorPage() {
 }
 
 function Editor({ existing }: { existing?: Routine }) {
-  const { db, exerciseById, settings } = useData();
+  const { db, exerciseById, routines, settings } = useData();
   const navigate = useNavigate();
+  const [before] = useState(existing);
   const [draft, setDraft] = useState<Routine>(() => {
     const at = new Date().toISOString();
     return (
@@ -52,7 +54,7 @@ function Editor({ existing }: { existing?: Routine }) {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<{ name?: string; other?: string }>({});
   const [busy, setBusy] = useState(false);
-  const dirtyRef = useLeaveGuard('Your changes to this routine will be lost.');
+  const { dirtyRef } = useLeaveGuard('Your changes to this routine will be lost.');
   const set = (fn: (r: Routine) => Partial<Routine>) => {
     dirtyRef.current = true;
     setDraft((r) => ({ ...r, ...fn(r) }));
@@ -96,7 +98,7 @@ function Editor({ existing }: { existing?: Routine }) {
     }
     setBusy(true);
     try {
-      await save(db, 'routine', parsed.data);
+      await (before ? saveEdit(db, 'routine', before, parsed.data) : save(db, 'routine', parsed.data));
       dirtyRef.current = false;
       toast(existing ? 'Routine saved' : `${parsed.data.name} created`);
       await navigate('/routines');
@@ -135,7 +137,7 @@ function Editor({ existing }: { existing?: Routine }) {
           </Field>
           <div>
             <p className="mb-1.5 text-sm font-medium">Fixed weekdays (optional)</p>
-            {settings.cycle.length > 0 ? (
+            {cycleSlots(settings, routines).length > 0 ? (
               <p className="text-sm text-ink-2">
                 You’re following a repeating cycle, so weekdays aren’t used. Change that under Your plan on
                 the Routines page.
