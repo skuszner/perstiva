@@ -162,6 +162,14 @@
   summary {
     cursor: pointer;
   }
+  /* Holding a link on a touchscreen shouldn't open the browser's page preview or select its text. */
+  @media (hover: none) {
+    a,
+    button {
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+  }
   input,
   textarea,
   select {
