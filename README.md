@@ -58,7 +58,8 @@ After changing `apps/server` or `packages/core`, restart the local function so i
 
 See [docs/architecture.md](docs/architecture.md) for how it fits together and why, and [docs/deploy.md](docs/deploy.md) to host your own.
 
-Developed with the help of [Claude Code](https://claude.com/claude-code).
+> [!NOTE]
+> Developed with the help of [Claude Code](https://claude.com/claude-code).
 
 ## License
 
