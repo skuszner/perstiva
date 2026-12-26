@@ -52,7 +52,7 @@ function validate(c: Change): { data: EntityMap[Change['type']] | null } | { rea
  * revision always applies. Otherwise two devices edited the same record and the newer edit wins,
  * except that a finished workout is never reopened by a device that hadn't heard it was finished.
  */
-export function incomingWins(meta: store.StoredMeta | null, c: Change): boolean {
+function incomingWins(meta: store.StoredMeta | null, c: Change): boolean {
   if (!meta || meta.rev === c.baseRev) return true;
   const reopens =
     !meta.deleted &&

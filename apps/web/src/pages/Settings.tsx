@@ -5,7 +5,7 @@ import { backupSchema, type Backup } from '@perstiva/core';
 import { accountsAvailable, api, type User } from '../lib/api';
 import { saveSettings, useData } from '../lib/data';
 import { snapshot } from '../lib/db';
-import { fmtRest, plural } from '../lib/format';
+import { REST_OPTIONS, fmtRest, plural } from '../lib/format';
 import {
   clearData,
   deleteAccount,
@@ -33,7 +33,6 @@ import {
   useConfirm,
 } from '../ui';
 import { toast, toastError } from '../ui/toast';
-import { REST_OPTIONS } from './RoutineEditor';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>

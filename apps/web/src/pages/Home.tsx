@@ -8,13 +8,14 @@ import {
   bucketed,
   formatVolume,
   musclesPlanned,
+  routineFromTemplate,
   totals,
   weekOf,
 } from '@perstiva/core';
-import { routineFromTemplate, useStartWorkout } from '../lib/actions';
-import { improvements, useActiveWorkout, useData } from '../lib/data';
+import { useStartWorkout } from '../lib/actions';
+import { countByWorkout, improvements, useActiveWorkout, useData } from '../lib/data';
 import { save } from '../lib/db';
-import { fmtShort, plural } from '../lib/format';
+import { fmtLong, fmtRoutineSize, fmtShort, plural } from '../lib/format';
 import { usePlan, useUpNext } from '../lib/plan';
 import { Wordmark } from '../components/Brand';
 import { ElapsedTime } from '../components/ElapsedTime';
@@ -42,17 +43,7 @@ export function Home() {
   return (
     <>
       <Wordmark className="mb-4 md:hidden" />
-      <PageHeader
-        title={
-          history.length || routines.length
-            ? new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })
-            : 'Welcome'
-        }
-      />
+      <PageHeader title={history.length || routines.length ? fmtLong(today) : 'Welcome'} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <StartPanel />
@@ -114,12 +105,6 @@ export function Home() {
       </div>
     </>
   );
-}
-
-export function countByWorkout(records: { workoutId: string }[]): Map<string, number> {
-  const m = new Map<string, number>();
-  for (const r of records) m.set(r.workoutId, (m.get(r.workoutId) ?? 0) + 1);
-  return m;
 }
 
 function StartPanel() {
@@ -194,13 +179,7 @@ function StartPanel() {
           <h2 className="mt-1.5 cast text-[2.5rem] leading-[0.95] break-words uppercase sm:text-5xl">
             {next.name}
           </h2>
-          <p className="mt-2 text-sm text-ink-2">
-            {plural(next.exercises.length, 'exercise')} ·{' '}
-            {plural(
-              next.exercises.reduce((t, e) => t + e.targetSets, 0),
-              'set',
-            )}
-          </p>
+          <p className="mt-2 text-sm text-ink-2">{fmtRoutineSize(next)}</p>
         </div>
         <div className="relative shrink-0 sm:mr-10 sm:py-4">
           <BigPlate className="absolute top-1/2 left-1/2 -z-10 size-60 max-w-none -translate-1/2 sm:size-72" />

@@ -8,6 +8,7 @@ export * from './workout';
 export * from './analytics';
 export * from './cycle';
 export * from './catalog';
+export * from './routine';
 export * from './migration';
 export * from './progression/config';
 export * from './progression/levels';

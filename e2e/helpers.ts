@@ -4,8 +4,7 @@ import { sampleBackup } from './seed';
 export const password = 'correct horse battery';
 export const newEmail = () => `lifter-${crypto.randomUUID()}@example.com`;
 
-export async function importSample(page: Page, weeks?: number): Promise<number> {
-  const data = sampleBackup(weeks);
+export async function importBackup(page: Page, data: object) {
   await page.goto('settings');
   await page.getByLabel('Backup file').setInputFiles({
     name: 'b.json',
@@ -13,6 +12,10 @@ export async function importSample(page: Page, weeks?: number): Promise<number> 
     buffer: Buffer.from(JSON.stringify(data)),
   });
   await expect(page.getByText(/^Imported/)).toBeVisible({ timeout: 20_000 });
+}
+export async function importSample(page: Page, weeks?: number): Promise<number> {
+  const data = sampleBackup(weeks);
+  await importBackup(page, data);
   return data.workouts.length;
 }
 export async function addTemplate(page: Page, name: string) {

@@ -39,6 +39,10 @@ export function toWorkoutExercise(
   };
 }
 
+/** An exercise to log, with as many sets as last time. */
+export const exerciseLike = (e: Exercise, last: Performance | undefined): WorkoutExercise =>
+  toWorkoutExercise(e, { sets: Math.max(1, last?.sets.filter((s) => s.type !== 'warmup').length ?? 3) });
+
 export function startWorkout(
   opts: { routine?: Routine; exercises?: Map<string, Exercise>; name?: string; now?: Date } = {},
 ): Workout {
@@ -98,19 +102,42 @@ export const resume = (w: Workout, now = new Date()): Workout =>
     ? { ...w, pausedAt: null, pausedMs: w.pausedMs + Math.max(0, now.getTime() - Date.parse(w.pausedAt)) }
     : w;
 
+/** Leaves out sets that were never ticked off, and exercises left with none. */
+export const onlyDone = (w: Workout): Workout => ({
+  ...w,
+  exercises: w.exercises
+    .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
+    .filter((e) => e.sets.length > 0),
+});
+
 /** Completes a workout, keeping only what was actually ticked off. Finishing twice is a no-op. */
 export function finish(w: Workout, now = new Date()): Workout {
   if (w.status === 'completed') return w;
   const running = resume(w, now);
   const end = new Date(Math.max(now.getTime(), Date.parse(w.startedAt)));
   return {
-    ...running,
+    ...onlyDone(running),
     status: 'completed',
     completedAt: iso(end),
     durationSec: Math.round(elapsedMs(running, end.getTime()) / 1000),
-    exercises: running.exercises
-      .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
-      .filter((e) => e.sets.length > 0),
+  };
+}
+
+/** Completes a workout that was done earlier, at a local day and `HH:MM` time. Null if the times aren't valid. */
+export function finishPast(
+  w: Workout,
+  at: { day: Day; time: string; minutes: number },
+  now = new Date(),
+): Workout | null {
+  const start = new Date(`${at.day}T${at.time}`);
+  if (Number.isNaN(start.getTime())) return null;
+  // Rewards tell workouts apart by finish time, so two logged for the same minute mustn't share one.
+  start.setSeconds(now.getSeconds(), now.getMilliseconds());
+  const end = new Date(start.getTime() + at.minutes * 60_000);
+  const done = finish({ ...w, startedAt: iso(start), localDate: at.day }, end);
+  return {
+    ...done,
+    exercises: done.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, doneAt: iso(end) })) })),
   };
 }
 

@@ -1,10 +1,16 @@
 import { useNavigate } from 'react-router';
 import { ClipboardList, Copy, MoreHorizontal, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import { ROUTINE_TEMPLATES, duplicateRoutine, musclesPlanned, type Routine } from '@perstiva/core';
-import { routineFromTemplate, useStartWorkout } from '../lib/actions';
+import {
+  ROUTINE_TEMPLATES,
+  duplicateRoutine,
+  musclesPlanned,
+  routineFromTemplate,
+  type Routine,
+} from '@perstiva/core';
+import { useStartWorkout } from '../lib/actions';
 import { useData } from '../lib/data';
 import { remove, save } from '../lib/db';
-import { plural } from '../lib/format';
+import { fmtRoutineSize } from '../lib/format';
 import { Button, ButtonLink, Card, Empty, IconButton, Menu, PageHeader } from '../ui';
 import { toast, toastError } from '../ui/toast';
 import { DayMap } from '../components/MuscleMap';
@@ -58,13 +64,7 @@ export function Routines() {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <h2 className="cast text-xl break-words">{r.name}</h2>
-                      <p className="text-sm text-ink-2">
-                        {plural(r.exercises.length, 'exercise')} ·{' '}
-                        {plural(
-                          r.exercises.reduce((t, e) => t + e.targetSets, 0),
-                          'set',
-                        )}
-                      </p>
+                      <p className="text-sm text-ink-2">{fmtRoutineSize(r)}</p>
                     </div>
                     <Menu
                       trigger={

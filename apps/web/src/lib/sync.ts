@@ -44,7 +44,7 @@ async function nextBatch(db: PerstivaDb): Promise<{ sent: OutboxEntry[]; changes
   };
 }
 
-export async function applyResponse(db: PerstivaDb, sent: OutboxEntry[], res: SyncResponse): Promise<void> {
+async function applyResponse(db: PerstivaDb, sent: OutboxEntry[], res: SyncResponse): Promise<void> {
   await db.transaction(
     'rw',
     [db.exercises, db.routines, db.workouts, db.settings, db.xp, db.unlocks, db.outbox, db.meta],

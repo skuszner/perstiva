@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test } from '@playwright/test';
 import { addDays, localDay, newId } from '../packages/core/src';
-import { addTemplate, finishWorkout, importSample, logSet } from './helpers';
+import { addTemplate, finishWorkout, importBackup, importSample, logSet } from './helpers';
 import { sampleBackup } from './seed';
 
 /** The sample data with no weekdays set, so the home page offers Push Day whatever day the test runs. */
@@ -248,13 +248,7 @@ test('moves a workout started after midnight to the day before', async ({ page }
     return d.toISOString();
   };
   const workout = { ...data.workouts[0]!, localDate: day, startedAt: at(0, 10), completedAt: at(1, 5) };
-  await page.goto('settings');
-  await page.getByLabel('Backup file').setInputFiles({
-    name: 'b.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ ...data, workouts: [workout], settings: null })),
-  });
-  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await importBackup(page, { ...data, workouts: [workout], settings: null });
   await page.goto(`history/${workout.id}`);
   await page.getByRole('button', { name: 'Workout options' }).click();
   await page.getByRole('menuitem', { name: 'Correct workout' }).click();
@@ -267,6 +261,51 @@ test('moves a workout started after midnight to the day before', async ({ page }
   await expect(page.getByText(new RegExp(`^${before},`))).toBeVisible();
   await page.reload();
   await expect(page.getByText(new RegExp(`^${before},`))).toBeVisible();
+});
+
+test('logs a workout that was done days ago', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.goto('history');
+  await page.getByRole('link', { name: 'Log a past workout' }).click();
+  await page.getByLabel('Routine').selectOption({ label: 'Push Day' });
+  await expect(page.getByLabel('Name')).toHaveValue('Push Day');
+  const day = addDays(localDay(), -5);
+  await page.getByLabel('Date').fill(day);
+  await page.getByLabel('Started at').fill('07:30');
+  await page.getByLabel('Length in minutes').fill('45');
+  await page.getByRole('button', { name: 'Save workout' }).click();
+  await expect(page.getByText('Tick off at least one working set.')).toBeVisible();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  // Leaving by accident asks first.
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await page.getByRole('button', { name: 'Save workout' }).click();
+  const unticked = page.getByRole('dialog', { name: 'Save without the unticked sets?' });
+  await unticked.getByRole('button', { name: 'Save workout' }).click();
+  await expect(page.getByText('45 min')).toBeVisible();
+  await expect(page.getByText(/\+\d+ XP/)).toBeVisible();
+  await page.reload();
+  const label = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  await expect(page.getByText(new RegExp(`${label}.*, .*7:30`))).toBeVisible();
+  await page.goto('workout');
+  await expect(page.getByText('No workout in progress')).toBeVisible();
+});
+
+test('adds a forgotten exercise when correcting a workout', async ({ page }) => {
+  await addTemplate(page, 'Push Day');
+  await page.getByRole('button', { name: 'Start Push Day' }).click();
+  await logSet(page, 'Bench Press', 1, '80', '8');
+  await finishWorkout(page);
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Correct workout' }).click();
+  await page.getByRole('button', { name: 'Add exercises' }).click();
+  await page.getByLabel('Search exercises').fill('deadlift');
+  await page.getByRole('button', { name: /^Deadlift/ }).click();
+  await page.getByRole('button', { name: 'Add 1 exercise' }).click();
+  await logSet(page, 'Deadlift', 1, '120', '5');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('link', { name: 'Deadlift' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bench Press' })).toBeVisible();
 });
 
 test('clears a guest’s data but keeps preferences', async ({ page }) => {
@@ -304,13 +343,7 @@ test('shows the old and new rank when a workout earns a rank up', async ({ page 
       exercises: ago === 1 ? single : base.exercises,
     };
   });
-  await page.goto('settings');
-  await page.getByLabel('Backup file').setInputFiles({
-    name: 'b.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ ...data, workouts, settings: null })),
-  });
-  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await importBackup(page, { ...data, workouts, settings: null });
   await page.goto('');
   await page.getByRole('button', { name: 'Start Push Day' }).click();
   await logSet(page, 'Bench Press', 1, '80', '8');
@@ -350,13 +383,7 @@ test('warns before a rank slips, and stops once the week is saved', async ({ pag
   const startedAt = `${localDate}T10:00:00.000Z`;
   const workout = { ...data.workouts[0]!, localDate, startedAt, completedAt: `${localDate}T11:00:00.000Z` };
   const backup = { ...data, workouts: [workout], settings: null };
-  await page.goto('settings');
-  await page.getByLabel('Backup file').setInputFiles({
-    name: 'b.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
-  });
-  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await importBackup(page, backup);
   await page.goto('progression');
   await expect(page.getByText('Train once by Sunday to keep it steady.')).toBeVisible();
   await page.goto('');

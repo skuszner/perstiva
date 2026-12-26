@@ -3,10 +3,14 @@ import {
   type Day,
   type PersonalRecord,
   type RecordKind,
+  type Routine,
   type SetType,
   type Unit,
   type WorkoutSet,
 } from '@perstiva/core';
+
+export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300, 420, 600];
 
 const asDate = (day: Day) => new Date(`${day}T12:00:00`);
 export const fmtDay = (day: Day, today?: Day): string => {
@@ -23,6 +27,8 @@ export const fmtDay = (day: Day, today?: Day): string => {
     ...(!sameYear && { year: 'numeric' }),
   });
 };
+export const fmtLong = (day: Day) =>
+  asDate(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 export const fmtShort = (day: Day) =>
   asDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 export const fmtMonth = (month: string, long = false) =>
@@ -47,6 +53,11 @@ export const fmtRest = (sec: number | null) =>
   sec === null ? 'Default' : sec === 0 ? 'Off' : fmtClock(sec * 1000);
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+export const fmtRoutineSize = (r: Routine) =>
+  `${plural(r.exercises.length, 'exercise')} · ${plural(
+    r.exercises.reduce((n, e) => n + e.targetSets, 0),
+    'set',
+  )}`;
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function fmtSet(s: Pick<WorkoutSet, 'weightKg' | 'reps'>, unit: Unit, bodyweight = false): string {

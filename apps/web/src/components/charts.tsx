@@ -29,7 +29,7 @@ const axis = {
   tickLine: false,
 } as const;
 /** Round tick values covering the data. Bars must start at zero; lines may zoom in on the change. */
-export function niceTicks(values: number[], fromZero: boolean): number[] {
+function niceTicks(values: number[], fromZero: boolean): number[] {
   const max = Math.max(...values);
   const min = fromZero ? 0 : Math.min(...values);
   const rough = Math.max((max - min) / 4, max / 50, fromZero ? 1 : 0.5);

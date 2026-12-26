@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  exerciseLike,
   finish,
   isWorkingSet,
   mapExercise,
@@ -29,7 +30,7 @@ import {
 } from '@perstiva/core';
 import { useActiveWorkout, useData } from '../lib/data';
 import { remove, update } from '../lib/db';
-import { fmtRest, plural } from '../lib/format';
+import { REST_OPTIONS, fmtRest, plural } from '../lib/format';
 import { settleProgression } from '../lib/progression';
 import { startRest, stopRest } from '../lib/restTimer';
 import { ElapsedTime } from '../components/ElapsedTime';
@@ -54,7 +55,6 @@ import {
   useConfirm,
 } from '../ui';
 import { toast, toastError } from '../ui/toast';
-import { REST_OPTIONS } from './RoutineEditor';
 
 /** Keeps the phone awake mid-session. Browsers release the lock when hidden, so it's re-requested. */
 function useWakeLock(on: boolean) {
@@ -136,14 +136,7 @@ function Logger({ workout: w }: { workout: Workout }) {
   const add = (list: Exercise[]) =>
     change((x) => ({
       ...x,
-      exercises: [
-        ...x.exercises,
-        ...list.map((e) =>
-          toWorkoutExercise(e, {
-            sets: Math.max(1, previous.get(e.id)?.sets.filter((s) => s.type !== 'warmup').length ?? 3),
-          }),
-        ),
-      ],
+      exercises: [...x.exercises, ...list.map((e) => exerciseLike(e, previous.get(e.id)))],
     }));
   const replace = (id: string, [e]: Exercise[]) =>
     e &&

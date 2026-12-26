@@ -106,6 +106,45 @@ describe('workout lifecycle', () => {
   });
 });
 
+describe('logging a past workout', () => {
+  const now = new Date(2026, 0, 9, 12, 0, 20);
+  const draft = () => {
+    const w = workout('2026-01-09', {
+      'bench-press': [
+        [100, 5],
+        [100, 5, { done: false }],
+      ],
+    });
+    return { ...w, status: 'active' as const, completedAt: null, durationSec: null };
+  };
+  it('dates it by the local day and time given, and keeps only ticked sets', () => {
+    const w = C.finishPast(draft(), { day: '2026-01-06', time: '18:30', minutes: 50 }, now)!;
+    expect(w).toMatchObject({ status: 'completed', localDate: '2026-01-06', durationSec: 3000 });
+    expect(new Date(w.startedAt).getHours()).toBe(18);
+    expect(w.exercises[0]!.sets).toMatchObject([{ doneAt: w.completedAt }]);
+    expect(C.workoutSchema.safeParse(w).success).toBe(true);
+  });
+  it('refuses a missing date or time', () => {
+    expect(C.finishPast(draft(), { day: '', time: '18:30', minutes: 50 }, now)).toBeNull();
+    expect(C.finishPast(draft(), { day: '2026-01-06', time: '', minutes: 50 }, now)).toBeNull();
+  });
+});
+
+describe('routines from workouts', () => {
+  it('gives a valid rep range even to an exercise that was only warmed up', () => {
+    const w = workout('2026-01-05', {
+      'bench-press': [[40, 10, { type: 'warmup' }]],
+      dip: [
+        [0, 8],
+        [0, 6],
+      ],
+    });
+    const r = C.routineFromWorkout(w);
+    expect(C.routineSchema.safeParse(r).success).toBe(true);
+    expect(r.exercises[1]).toMatchObject({ targetSets: 2, repsMin: 6, repsMax: 8 });
+  });
+});
+
 describe('suggestions', () => {
   const last = workout('2026-01-05', {
     'bench-press': [

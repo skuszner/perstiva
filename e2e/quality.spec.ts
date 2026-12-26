@@ -10,6 +10,7 @@ const PAGES = [
   'exercises',
   `exercises/${catalogId('bench-press')}`,
   'history',
+  'history/new',
   'analytics',
   'progression',
   'settings',

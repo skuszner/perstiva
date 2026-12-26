@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { newId } from './ids';
 import {
   exerciseSchema,
   routineSchema,
@@ -107,18 +106,5 @@ export function planMerge(source: Snapshot, dest: Snapshot, suffix = 'guest'): M
         ? { ...source.settings, cycle: source.settings.cycle.map(routineId) }
         : null,
     skipped,
-  };
-}
-
-export function duplicateRoutine(r: Routine, now = new Date()): Routine {
-  const at = now.toISOString();
-  return {
-    ...r,
-    id: newId(),
-    name: `${r.name.slice(0, 73)} (copy)`,
-    days: [],
-    exercises: r.exercises.map((e) => ({ ...e, id: newId() })),
-    createdAt: at,
-    updatedAt: at,
   };
 }

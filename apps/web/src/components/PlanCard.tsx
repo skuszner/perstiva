@@ -14,12 +14,11 @@ import {
 } from '@perstiva/core';
 import { useData } from '../lib/data';
 import { save } from '../lib/db';
-import { plural } from '../lib/format';
+import { DAY_NAMES, plural } from '../lib/format';
 import { usePlan } from '../lib/plan';
 import { settleProgression } from '../lib/progression';
 import { Button, Card, Dialog, IconButton, SectionTitle, cx } from '../ui';
 import { toast, toastError } from '../ui/toast';
-import { DAY_NAMES } from '../pages/RoutineEditor';
 import { WorkedThumb } from './MuscleMap';
 import { SortableList } from './SortableList';
 

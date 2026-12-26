@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Day } from './dates';
 
 export const MUSCLES = [
   'chest',
@@ -256,4 +257,3 @@ export interface Unlock {
   id: string;
   at: string;
 }
-type Day = string;

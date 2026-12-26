@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useBlocker, useNavigate, useParams } from 'react-router';
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { Plus, X } from 'lucide-react';
 import {
   moveItem,
@@ -12,29 +12,16 @@ import {
 } from '@perstiva/core';
 import { useData } from '../lib/data';
 import { save } from '../lib/db';
-import { fmtRest } from '../lib/format';
+import { DAY_NAMES, REST_OPTIONS, fmtRest } from '../lib/format';
+import { useLeaveGuard } from '../lib/leaveGuard';
 import { ExercisePicker } from '../components/ExerciseBrowser';
 import { Chip } from '../components/ExerciseForm';
 import { DayMap, MuscleList, MuscleThumb } from '../components/MuscleMap';
 import { SortableList } from '../components/SortableList';
-import {
-  Button,
-  Card,
-  Empty,
-  Field,
-  IconButton,
-  Input,
-  PageHeader,
-  Select,
-  Textarea,
-  useConfirm,
-} from '../ui';
+import { Button, Card, Empty, Field, IconButton, Input, PageHeader, Select, Textarea } from '../ui';
 import { NumberField } from '../ui/NumberField';
 import { toast, toastError } from '../ui/toast';
 import { NotFound } from './NotFound';
-
-export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300, 420, 600];
 
 export function RoutineEditorPage() {
   const { id } = useParams();
@@ -47,7 +34,6 @@ export function RoutineEditorPage() {
 function Editor({ existing }: { existing?: Routine }) {
   const { db, exerciseById, settings } = useData();
   const navigate = useNavigate();
-  const confirm = useConfirm();
   const [draft, setDraft] = useState<Routine>(() => {
     const at = new Date().toISOString();
     return (
@@ -66,9 +52,9 @@ function Editor({ existing }: { existing?: Routine }) {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<{ name?: string; other?: string }>({});
   const [busy, setBusy] = useState(false);
-  const dirty = useRef(false);
+  const dirtyRef = useLeaveGuard('Your changes to this routine will be lost.');
   const set = (fn: (r: Routine) => Partial<Routine>) => {
-    dirty.current = true;
+    dirtyRef.current = true;
     setDraft((r) => ({ ...r, ...fn(r) }));
   };
   const setExercise = (eid: string, patch: Partial<RoutineExercise>) =>
@@ -87,28 +73,6 @@ function Editor({ existing }: { existing?: Routine }) {
         })),
       ],
     }));
-
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty.current && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    void confirm({
-      title: 'Leave without saving?',
-      body: 'Your changes to this routine will be lost.',
-      confirm: 'Discard changes',
-      cancel: 'Keep editing',
-      danger: true,
-    }).then((ok) => (ok ? blocker.proceed() : blocker.reset()));
-  }, [blocker, confirm]);
-  useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (dirty.current) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, []);
 
   const submit = async () => {
     const parsed = routineSchema.safeParse(draft);
@@ -133,7 +97,7 @@ function Editor({ existing }: { existing?: Routine }) {
     setBusy(true);
     try {
       await save(db, 'routine', parsed.data);
-      dirty.current = false;
+      dirtyRef.current = false;
       toast(existing ? 'Routine saved' : `${parsed.data.name} created`);
       await navigate('/routines');
     } catch (e) {

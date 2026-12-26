@@ -156,5 +156,11 @@ export function useActiveWorkout(): Workout | null | undefined {
 export const improvements = (records: PersonalRecord[]): PersonalRecord[] =>
   records.filter(isImprovement).reverse();
 
+export function countByWorkout(records: { workoutId: string }[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const r of records) m.set(r.workoutId, (m.get(r.workoutId) ?? 0) + 1);
+  return m;
+}
+
 export const saveSettings = (db: PerstivaDb, current: Settings, patch: Partial<Settings>) =>
   save(db, 'settings', { ...current, ...patch });
