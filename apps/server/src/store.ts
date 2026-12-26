@@ -238,7 +238,10 @@ export async function loadProgressionInput(sql: Sql, userId: string) {
   return {
     workouts: workouts.map((r) => r.data as Workout),
     settings: settings?.data as Settings | undefined,
-    xp: await sql.query<{ key: string }>('select key from xp_events where user_id = $1', [userId]),
+    xp: await sql.query<{ key: string; at: string }>(
+      'select key, iso(at) as at from xp_events where user_id = $1',
+      [userId],
+    ),
     unlocks: await sql.query<{ id: string }>('select id from achievements where user_id = $1', [userId]),
   };
 }

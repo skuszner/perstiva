@@ -117,6 +117,10 @@ export const workoutExerciseSchema = z.object({
   sets: z.array(setSchema).max(LIMITS.maxSets),
 });
 
+/** Local dates can only differ from UTC by the width of the world's timezones. */
+export const dayFitsStart = (localDate: string, startedAt: string): boolean =>
+  Math.abs(Date.parse(`${localDate}T12:00:00Z`) - Date.parse(startedAt)) <= 36 * 3_600_000;
+
 export const workoutSchema = z
   .object({
     id,
@@ -125,7 +129,7 @@ export const workoutSchema = z
     status: z.enum(['active', 'completed']),
     startedAt: instant,
     completedAt: instant.nullable(),
-    /** Calendar day in the user's timezone when the workout began. */
+    /** The day it counts towards: when it began in the user's timezone, unless they moved it to a day beside that. */
     localDate: day,
     pausedAt: instant.nullable(),
     pausedMs: z.number().int().min(0),
@@ -139,9 +143,7 @@ export const workoutSchema = z
       ctx.addIssue({ code: 'custom', message: 'A completed workout needs a finish time' });
     if (w.completedAt && w.completedAt < w.startedAt)
       ctx.addIssue({ code: 'custom', message: 'A workout cannot finish before it starts' });
-    // Local dates can only differ from UTC by the width of the world's timezones.
-    const drift = Math.abs(Date.parse(`${w.localDate}T12:00:00Z`) - Date.parse(w.startedAt));
-    if (drift > 36 * 3_600_000)
+    if (!dayFitsStart(w.localDate, w.startedAt))
       ctx.addIssue({ code: 'custom', message: 'Workout date does not match its start time' });
   });
 

@@ -223,6 +223,16 @@ describe('sync', () => {
     await sync(u.token, [put('workout', stale)]);
     expect((await sync(u.token)).changes[0]).toMatchObject({ data: { status: 'completed' } });
   });
+  it('does not pay again for a workout moved to the day before', async () => {
+    const u = await register();
+    const w = workout('2026-01-06', { 'bench-press': [[60, 5]] });
+    const first = await sync(u.token, [put('workout', w)]);
+    expect(first.xp.some((x) => x.kind === 'workout')).toBe(true);
+    const moved = { ...w, localDate: '2026-01-05', updatedAt: '2026-03-01T00:00:00.000Z' };
+    const res = await sync(u.token, [put('workout', moved, first.changes[0]!.rev)], first.cursor);
+    expect(res.changes[0]).toMatchObject({ data: { localDate: '2026-01-05' } });
+    expect(res.xp).toEqual([]);
+  });
   it('rejects a bad record without losing the good ones beside it', async () => {
     const u = await register();
     const good = workout('2026-01-05', { 'bench-press': [[60, 5]] });

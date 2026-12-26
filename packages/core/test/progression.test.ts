@@ -80,6 +80,33 @@ describe('rewards', () => {
       evaluate([workout('2026-01-05', { 'bench-press': [[60, 5]] })], settings(null), a.xp, a.unlocks).xp,
     ).toEqual([]);
   });
+  it('does not pay twice for a workout moved to another day', () => {
+    const s = settings(2);
+    const base = [workout('2026-01-05', { 'bench-press': [[60, 5]] })];
+    const late = workout('2026-01-12', { 'bench-press': [[70, 5]] }); // Monday, so it can move to last week
+    const next = workout('2026-01-13', { 'bench-press': [[70, 5]] });
+    const all = [...base, late, next];
+    const { xp, unlocks } = evaluate(all, s);
+    expect(xp.map((x) => x.key)).toContain('week:2026-01-12');
+    const moved = [...base, { ...late, localDate: '2026-01-11' }, next];
+    expect(evaluate(moved, s, xp, unlocks).xp).toEqual([]);
+    // Training again makes that second week whole, so both weeks have earned their bonus.
+    const more = evaluate([...moved, workout('2026-01-15', { 'bench-press': [[60, 5]] })], s, xp, unlocks);
+    expect(more.xp.map((x) => x.key)).toContain('week:2026-01-05');
+  });
+  it('pays for both days once two sessions on one day are split', () => {
+    const early = workout('2026-01-06', { 'bench-press': [[60, 5]] });
+    const late = workout('2026-01-06', { dip: [[0, 5]] }, { completedAt: '2026-01-06T23:50:00.000Z' });
+    const { xp, unlocks } = evaluate([early, late]);
+    const split = evaluate([{ ...early, localDate: '2026-01-05' }, late], undefined, xp, unlocks);
+    expect(split.xp.filter((x) => x.kind === 'workout').map((x) => x.day)).toEqual(['2026-01-05']);
+  });
+  it('offers only the days beside the start, and none still to come', () => {
+    const w = workout('2026-01-06', { dip: [[0, 5]] });
+    w.startedAt = new Date(2026, 0, 6, 0, 10).toISOString();
+    expect(C.daysFor(w, '2026-01-06')).toEqual(['2026-01-05', '2026-01-06']);
+    expect(C.daysFor(w, '2026-02-01')).toContain('2026-01-05');
+  });
   it('rewards one session a day, six days a week, and caps sets', () => {
     const long = workout(
       '2026-01-05',

@@ -239,6 +239,36 @@ test('follows a repeating cycle instead of the week', async ({ page }) => {
   await expect(page.getByText(/: rest day$/).first()).toBeAttached();
 });
 
+test('moves a workout started after midnight to the day before', async ({ page }) => {
+  const data = unscheduledBackup();
+  const day = addDays(localDay(), -3);
+  const at = (h: number, m: number) => {
+    const d = new Date(`${day}T00:00:00`);
+    d.setHours(h, m);
+    return d.toISOString();
+  };
+  const workout = { ...data.workouts[0]!, localDate: day, startedAt: at(0, 10), completedAt: at(1, 5) };
+  await page.goto('settings');
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'b.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...data, workouts: [workout], settings: null })),
+  });
+  await expect(page.getByText(/^Imported/)).toBeVisible();
+  await page.goto(`history/${workout.id}`);
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('menuitem', { name: 'Correct workout' }).click();
+  const days = page.getByRole('group', { name: 'Counts towards' }).getByRole('button');
+  await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  const before = await days.first().innerText();
+  await days.first().click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Workout corrected')).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${before},`))).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(new RegExp(`^${before},`))).toBeVisible();
+});
+
 test('clears a guest’s data but keeps preferences', async ({ page }) => {
   await importSample(page, 4);
   await page.getByRole('button', { name: 'Pounds' }).click();

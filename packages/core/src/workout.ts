@@ -1,7 +1,8 @@
 import { elapsedMs } from './calc';
-import { localDay } from './dates';
+import { addDays, localDay, type Day } from './dates';
 import { newId } from './ids';
 import { byCompletion } from './records';
+import { dayFitsStart } from './schemas';
 import type { Exercise, Routine, Tracking, Workout, WorkoutExercise, WorkoutSet } from './schemas';
 
 /** Every function here returns a new workout and never touches its input. */
@@ -111,6 +112,18 @@ export function finish(w: Workout, now = new Date()): Workout {
       .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
       .filter((e) => e.sets.length > 0),
   };
+}
+
+/**
+ * The days a workout can count towards: the one it started on and those either side, for sessions
+ * around midnight. Never a day still to come.
+ */
+export function daysFor(w: Workout, today: Day = localDay()): Day[] {
+  const started = localDay(new Date(w.startedAt));
+  const near = [-1, 0, 1]
+    .map((n) => addDays(started, n))
+    .filter((d) => d <= today && dayFitsStart(d, w.startedAt));
+  return [...new Set([...near, w.localDate])].sort();
 }
 
 export const pendingSets = (w: Workout): number =>

@@ -11,7 +11,7 @@ import { computeStreak, counts, summariseWeeks, type StreakInfo } from './weeks'
 export interface EvaluateInput {
   workouts: Workout[];
   settings: Settings;
-  xp: Pick<XpEvent, 'key'>[];
+  xp: Pick<XpEvent, 'key' | 'at'>[];
   unlocks: Pick<Unlock, 'id'>[];
 }
 export interface Evaluation {
@@ -24,7 +24,8 @@ export interface Evaluation {
  * Works out which rewards history has earned that haven't been granted yet.
  *
  * Deterministic and idempotent: rewards are keyed by day, week or achievement, so re-running it,
- * syncing twice, or deleting and re-logging a workout can never pay out again. The server runs this
+ * syncing twice, or deleting and re-logging a workout can never pay out again. A workout moved to
+ * another day is recognised by its finish time, which doesn't change. The server runs this
  * itself and ignores any totals a client claims.
  */
 export function evaluateProgression({ workouts, settings, xp, unlocks }: EvaluateInput): Evaluation {
@@ -52,6 +53,9 @@ export function evaluateProgression({ workouts, settings, xp, unlocks }: Evaluat
     streakAt.set(w.week, run);
   }
 
+  const trainedOn = new Set(history.map((w) => w.localDate));
+  const paidAt = groupBy(xp, (e) => e.at);
+
   const metrics: Metrics = { workouts: 0, streakWeeks: 0, records: 0, gainPct: 0, volumeKg: 0, sets: 0 };
   const firstMax = new Map<string, number>();
   const countKeys = (prefix: string) => [...granted].filter((k) => k.startsWith(prefix)).length;
@@ -61,7 +65,12 @@ export function evaluateProgression({ workouts, settings, xp, unlocks }: Evaluat
     const day = w.localDate;
     const week = weekOf(day);
 
-    if (countKeys(`day:${week}:`) < cfg.maxRewardedDaysPerWeek)
+    // What this workout earned before, perhaps on a day it has since been moved from.
+    const paid = (paidAt.get(at) ?? []).map((e) => e.key.split(':'));
+    const paidDays = paid.filter(([kind]) => kind === 'day') as [string, Day, Day][];
+    const dayPaid = paidDays.some(([, , d]) => !trainedOn.has(d));
+
+    if (!dayPaid && countKeys(`day:${week}:`) < cfg.maxRewardedDaysPerWeek)
       grant({
         key: `day:${week}:${day}`,
         kind: 'workout',
@@ -73,7 +82,10 @@ export function evaluateProgression({ workouts, settings, xp, unlocks }: Evaluat
 
     const prs = improvements.get(w.id) ?? [];
     for (const [exerciseId, rs] of groupBy(prs, (r) => r.exerciseId))
-      if (countKeys(`pr:${day}:`) < cfg.maxRecordsPerDay)
+      if (
+        !paid.some(([kind, , id]) => kind === 'pr' && id === exerciseId) &&
+        countKeys(`pr:${day}:`) < cfg.maxRecordsPerDay
+      )
         grant({
           key: `pr:${day}:${exerciseId}`,
           kind: 'record',
@@ -85,14 +97,26 @@ export function evaluateProgression({ workouts, settings, xp, unlocks }: Evaluat
 
     const info = weekInfo.get(week)!;
     if (info.metOn && day >= info.metOn) {
-      grant({
-        key: `week:${week}`,
-        kind: 'week',
-        amount: cfg.weeklyTargetMet,
-        label: `${info.target} of ${info.target} days`,
-        day,
-        at,
-      });
+      // Moving a workout out of a week that paid its bonus can't earn a second one next door.
+      const weekPaid = history.some(
+        (x) =>
+          weekOf(x.localDate) === week &&
+          (paidAt.get(x.completedAt!) ?? []).some(({ key }) => {
+            const [kind, from] = key.split(':') as [string, Day];
+            return (
+              kind === 'day' && from !== week && granted.has(`week:${from}`) && !weekInfo.get(from)?.metOn
+            );
+          }),
+      );
+      if (!weekPaid)
+        grant({
+          key: `week:${week}`,
+          kind: 'week',
+          amount: cfg.weeklyTargetMet,
+          label: `${info.target} of ${info.target} days`,
+          day,
+          at,
+        });
       metrics.streakWeeks = Math.max(metrics.streakWeeks, streakAt.get(week)!);
     }
 

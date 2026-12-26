@@ -12,8 +12,10 @@ import {
 import {
   MUSCLES,
   addDays,
+  daysFor,
   exerciseVolume,
   formatVolume,
+  localDay,
   musclesWorked,
   newId,
   workingSets,
@@ -25,6 +27,7 @@ import {
 } from '@perstiva/core';
 import { improvements, useData } from '../lib/data';
 import { remove, save, update } from '../lib/db';
+import { settleProgression } from '../lib/progression';
 import {
   RECORD_LABEL,
   SET_TYPE_LABEL,
@@ -50,6 +53,7 @@ import {
   Input,
   Menu,
   PageHeader,
+  Segmented,
   Select,
   TextLink,
   Textarea,
@@ -199,6 +203,7 @@ export function HistoryDetail() {
   const worked = musclesWorked([w]);
   const own = improvements(records).filter((r) => r.workoutId === id);
   const volume = workoutVolume(w);
+  const days = daysFor(w);
 
   const del = async () => {
     if (
@@ -261,6 +266,8 @@ export function HistoryDetail() {
     setBusy(true);
     try {
       await save(db, 'workout', parsed.data);
+      // A different day can complete a week or free up a day's rewards.
+      if (parsed.data.localDate !== w.localDate) await settleProgression(db);
       setDraft(null);
       toast('Workout corrected');
     } catch (e) {
@@ -284,6 +291,21 @@ export function HistoryDetail() {
         <p className="mb-4 text-sm text-ink-2">
           Fix anything you mistyped. Only ticked sets are kept, and your records update to match.
         </p>
+        {days.length > 1 && (
+          <div className="mb-5">
+            <h2 className="mb-1.5 text-sm font-medium">Counts towards</h2>
+            <Segmented
+              label="Counts towards"
+              value={draft.localDate}
+              onChange={(localDate) => setDraft((d) => d && { ...d, localDate })}
+              options={days.map((d) => ({ value: d, label: fmtDay(d) }))}
+            />
+            <p className="mt-1.5 text-sm text-ink-2">
+              Started {fmtDay(localDay(new Date(w.startedAt)))}, {fmtTime(w.startedAt)}. Your weekly target
+              and streak follow the day you pick.
+            </p>
+          </div>
+        )}
         <div className="space-y-3">
           {draft.exercises.map((e) => (
             <ExerciseCard
@@ -321,7 +343,7 @@ export function HistoryDetail() {
             </IconButton>
           }
           items={[
-            { label: 'Correct sets', icon: <Pencil />, onSelect: () => setDraft(w) },
+            { label: 'Correct workout', icon: <Pencil />, onSelect: () => setDraft(w) },
             {
               label: 'Save as routine',
               icon: <ClipboardPlus />,
