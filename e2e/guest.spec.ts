@@ -252,7 +252,7 @@ test('clears a guest’s data but keeps preferences', async ({ page }) => {
   await expect(page.getByText('Your data was cleared')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pounds' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('');
-  await expect(page.getByText('Start with a routine')).toBeVisible();
+  await expect(page.getByText('Pick your first workout')).toBeVisible();
   await importSample(page, 4); // nothing left behind to clash with a backup
 });
 

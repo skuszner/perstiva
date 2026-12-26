@@ -32,28 +32,36 @@ import { Button, ButtonLink, Card, PageHeader, SectionTitle, TextLink, cx } from
 import { toast, toastError } from '../ui/toast';
 
 export function Home() {
-  const { history, records, settings, today } = useData();
+  const { history, records, routines, settings, today } = useData();
+  const { cycle } = usePlan();
   const recordCounts = countByWorkout(improvements(records));
   const recent = improvements(records).slice(0, 4);
   const all = totals(history);
+  const planned = !!cycle || routines.some((r) => r.days.length);
 
   return (
     <>
       <Wordmark className="mb-4 md:hidden" />
       <PageHeader
-        title={new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-        })}
+        title={
+          history.length || routines.length
+            ? new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })
+            : 'Welcome'
+        }
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <StartPanel />
           <GuestNotice />
-          <Card className="p-4 sm:p-5">
-            <MonthCalendar />
-          </Card>
+          {(history.length > 0 || planned) && (
+            <Card className="p-4 sm:p-5">
+              <MonthCalendar />
+            </Card>
+          )}
           {history.length > 0 && (
             <Card className="overflow-hidden">
               <div className="px-4 pt-4 sm:px-5">
@@ -138,18 +146,17 @@ function StartPanel() {
     return (
       <Card data-theme="dark" className="hero p-4 sm:p-5">
         <h2 className="cast text-3xl uppercase">
-          {history.length ? 'Build a routine' : 'Start with a routine'}
+          {history.length ? 'Build a routine' : 'Pick your first workout'}
         </h2>
         <p className="mt-1 mb-4 max-w-prose text-ink-2">
-          A routine is a session you repeat. Take one of these and change it however you like, or start empty
-          and add exercises as you go.
+          It’s saved as a routine you can repeat and change however you like.
         </p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-2">
           {ROUTINE_TEMPLATES.map((t) => (
             <li key={t.name}>
               <button
                 type="button"
-                className="flex h-full w-full items-center gap-3 rounded-lg border border-line px-4 py-3 text-left transition-colors hover:bg-raised"
+                className="flex h-full w-full flex-col items-center gap-2 rounded-lg bg-raised px-3 py-3.5 text-center transition-[filter] hover:brightness-125 sm:flex-row sm:gap-3 sm:text-left"
                 onClick={() =>
                   save(db, 'routine', routineFromTemplate(t)).then(
                     () => toast(`${t.name} added to your routines`),
@@ -157,23 +164,21 @@ function StartPanel() {
                   )
                 }
               >
-                <WorkedThumb worked={musclesPlanned(routineFromTemplate(t).exercises, exerciseById)} />
+                <WorkedThumb
+                  worked={musclesPlanned(routineFromTemplate(t).exercises, exerciseById)}
+                  size="size-18 sm:size-14"
+                />
                 <span>
                   <span className="block font-medium">{t.name}</span>
-                  <span className="block text-sm text-ink-2">{t.description}</span>
+                  <span className="hidden text-sm text-ink-2 sm:block">{t.description}</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => start().catch(toastError)}>
-            <Play className="size-4" />
-            Start an empty workout
-          </Button>
-          <ButtonLink to="/routines/new" variant="ghost">
-            Make my own routine
-          </ButtonLink>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
+          <ButtonLink to="/routines/new">Make my own</ButtonLink>
+          <Button onClick={() => start().catch(toastError)}>Empty workout</Button>
         </div>
       </Card>
     );
@@ -244,6 +249,7 @@ function StandingCard() {
   const {
     standing: { level, rank, streak },
     unlocks,
+    history,
   } = useData();
   const latest = unlocks.flatMap((u) => achievementById.get(u.id) ?? []).slice(0, 3);
   return (
@@ -259,37 +265,39 @@ function StandingCard() {
         </span>
       </Link>
       <RankWarning className="mt-4" />
-      <div className="mt-4 border-t border-line pt-4">
-        {streak.thisWeek.target ? (
-          <div className="flex items-center gap-2">
-            <Flame className={cx('size-5', streak.current ? 'text-brass' : 'text-ink-3')} aria-hidden />
-            <p className="min-w-0 flex-1">
-              <span className="font-semibold">{plural(streak.current, 'week')}</span>{' '}
-              <span className="text-ink-2">
-                {streak.current ? 'in a row on target' : 'yet. Hit this week’s target to start a streak'}
+      {(history.length > 0 || streak.thisWeek.target) && (
+        <div className="mt-4 border-t border-line pt-4">
+          {streak.thisWeek.target ? (
+            <div className="flex items-center gap-2">
+              <Flame className={cx('size-5', streak.current ? 'text-brass' : 'text-ink-3')} aria-hidden />
+              <p className="min-w-0 flex-1">
+                <span className="font-semibold">{plural(streak.current, 'week')}</span>{' '}
+                <span className="text-ink-2">
+                  {streak.current ? 'in a row on target' : 'yet. Hit this week’s target to start a streak'}
+                </span>
+                <span className="block text-sm text-ink-2">
+                  {streak.thisWeek.days} of {plural(streak.thisWeek.target, 'day')} this week
+                  {streak.thisWeek.status === 'rest' && ' · rest week'}
+                </span>
+              </p>
+              <span aria-hidden className="flex gap-1 self-center">
+                {Array.from({ length: streak.thisWeek.target }, (_, i) => (
+                  <Disc
+                    key={i}
+                    on={i < streak.thisWeek.days}
+                    className={streak.thisWeek.target! > 4 ? 'size-4' : 'size-6'}
+                  />
+                ))}
               </span>
-              <span className="block text-sm text-ink-2">
-                {streak.thisWeek.days} of {plural(streak.thisWeek.target, 'day')} this week
-                {streak.thisWeek.status === 'rest' && ' · rest week'}
-              </span>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-2">
+              Want to keep a streak? <TextLink to="/routines">Set up a repeating cycle</TextLink>, or{' '}
+              <TextLink to="/progression">pick a weekly target</TextLink>.
             </p>
-            <span aria-hidden className="flex gap-1 self-center">
-              {Array.from({ length: streak.thisWeek.target }, (_, i) => (
-                <Disc
-                  key={i}
-                  on={i < streak.thisWeek.days}
-                  className={streak.thisWeek.target! > 4 ? 'size-4' : 'size-6'}
-                />
-              ))}
-            </span>
-          </div>
-        ) : (
-          <p className="text-sm text-ink-2">
-            Want to keep a streak? <TextLink to="/routines">Set up a repeating cycle</TextLink>, or{' '}
-            <TextLink to="/progression">pick a weekly target</TextLink>.
-          </p>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       {latest.length > 0 && (
         <ul className="mt-4 space-y-3 border-t border-line pt-4">
           {latest.map((a) => (
