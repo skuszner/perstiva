@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icon.svg', 'theme.js'],
         workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallback: '/index.html' },
         manifest: {
+          id: '/',
           name: 'Perstiva',
           short_name: 'Perstiva',
           description: 'Plan, log and follow your strength training.',

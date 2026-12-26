@@ -4,6 +4,7 @@ import {
   ChartColumn,
   ClipboardList,
   CloudOff,
+  Download,
   Dumbbell,
   History,
   House,
@@ -21,6 +22,7 @@ import { syncStatus } from '../lib/sync';
 import { Button, ButtonLink, Dialog, cx } from '../ui';
 import { Wordmark } from './Brand';
 import { ElapsedTime } from './ElapsedTime';
+import { useInstall } from './Install';
 import { RestCountdown } from './RestBar';
 import { StartDisc } from './StartDisc';
 import { useStartMenu } from './StartMenu';
@@ -71,6 +73,7 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 function Sidebar() {
   const active = useActiveWorkout();
   const { open, menu } = useStartMenu();
+  const { install, steps } = useInstall();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface p-4 md:flex">
       <Link to="/" className="mb-6 self-start rounded px-2 pt-1">
@@ -95,12 +98,19 @@ function Sidebar() {
         ))}
       </nav>
       <div className="mt-auto space-y-0.5">
+        {install && (
+          <button type="button" className={cx(itemClass({ isActive: false }), 'w-full')} onClick={install}>
+            <Download />
+            Install app
+          </button>
+        )}
         <NavLink to="/settings" className={itemClass}>
           {SETTINGS.icon}Settings
         </NavLink>
         <StatusLine />
       </div>
       {menu}
+      {steps}
     </aside>
   );
 }
@@ -135,6 +145,7 @@ function MobileBar() {
   const active = useActiveWorkout();
   const resting = rest.use();
   const { open, menu } = useStartMenu();
+  const { install, steps } = useInstall();
   const [more, setMore] = useState(false);
   const { pathname } = useLocation();
   const { standing } = useData();
@@ -194,6 +205,7 @@ function MobileBar() {
         </button>
       </nav>
       {menu}
+      {steps}
       <Dialog open={more} onClose={() => setMore(false)} title="More">
         <nav aria-label="More" className="-mx-2 space-y-1">
           {extra.map((n) => (
@@ -209,6 +221,19 @@ function MobileBar() {
             </NavLink>
           ))}
         </nav>
+        {install && (
+          <button
+            type="button"
+            className={cx(itemClass({ isActive: false }), '-mx-2 mt-1 h-12 w-[calc(100%+1rem)]')}
+            onClick={() => {
+              setMore(false);
+              install();
+            }}
+          >
+            <Download />
+            Install app
+          </button>
+        )}
         <StatusLine />
       </Dialog>
     </div>

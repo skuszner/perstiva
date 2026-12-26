@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { devices, expect, test } from '@playwright/test';
 import { addDays, localDay, newId } from '../packages/core/src';
 import { addTemplate, finishWorkout, importSample, logSet } from './helpers';
 import { sampleBackup } from './seed';
@@ -492,4 +493,38 @@ test('asks what to start, with the next workout first', async ({ page }) => {
   await expect(menu.getByRole('button', { name: /^Empty workout/ })).toBeVisible();
   await menu.getByRole('button', { name: /^Push Day/ }).click();
   await expect(page.getByLabel('Workout name')).toHaveValue('Push Day');
+});
+
+test('offers to install the app when the browser can', async ({ page }) => {
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const install = page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Install app' });
+  await page.goto('history');
+  await more.click();
+  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
+  await expect(install).toBeHidden();
+  await page.evaluate(() => {
+    const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: () => Promise.resolve(void (document.body.dataset.asked = 'yes')),
+    });
+    dispatchEvent(e);
+  });
+  await install.click();
+  await expect(page.locator('body')).toHaveAttribute('data-asked', 'yes');
+  // An offer can only be used once.
+  await more.click();
+  await expect(install).toBeHidden();
+});
+
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: devices['iPhone 15'].userAgent });
+  test('explains how to install the app', async ({ page }) => {
+    await page.goto('history');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: 'Install app' }).click();
+    const steps = page.getByRole('dialog', { name: 'Install Perstiva' });
+    await expect(steps.getByText('Choose Add to Home Screen')).toBeVisible();
+    await expect(steps.getByText(/keeps its own data/)).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  });
 });
